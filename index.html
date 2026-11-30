@@ -1,2 +1,77 @@
-<!doctype html>
-<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="theme-color" content="#101a17" /><meta name="description" content="Meet SupplyNaira. A simpler way to move between USD and Nigerian naira. Explore the product and preview a conversion." /><title>SupplyNaira | Your money. More possibilities.</title><link rel="icon" type="image/svg+xml" href="/favicon.svg" /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Manrope:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet" /></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SupplyNaira - Supplier payments at your floor rate</title>
+<meta name="description" content="Pays a Nigerian importer's suppliers the exact cNGN on their invoice from USDT on Celo, only when the rate meets the importer's floor rate.">
+<style>
+  :root { --green:#12A35E; --gold:#E0A419; --ink:#0B0F14; --paper:#F7F5EF; --muted:#5B6470; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--paper); color:var(--ink); line-height:1.55; }
+  header { display:flex; align-items:center; gap:12px; padding:18px 24px; max-width:1080px; margin:0 auto; }
+  header img { width:40px; height:40px; border-radius:9px; }
+  header b { font-size:19px; letter-spacing:-0.01em; }
+  header nav { margin-left:auto; display:flex; gap:20px; font-size:14px; }
+  header nav a { color:var(--ink); text-decoration:none; opacity:.75; }
+  main { max-width:1080px; margin:0 auto; padding:24px; }
+  .hero { padding:56px 0 40px; max-width:720px; }
+  .hero h1 { font-size:42px; line-height:1.12; letter-spacing:-0.02em; }
+  .hero h1 .g { color:var(--green); }
+  .hero p { margin-top:16px; font-size:18px; color:var(--muted); }
+  .card { background:#fff; border:1px solid #E6E2D8; border-radius:16px; padding:24px; margin:20px 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+  .step n { display:block; font-size:13px; color:var(--green); font-weight:700; letter-spacing:.06em; }
+  .step h3 { margin:6px 0; font-size:17px; }
+  .step p { color:var(--muted); font-size:15px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid #EFECE3; }
+  th { color:var(--muted); font-weight:600; }
+  .pay { color:var(--green); font-weight:700; }
+  .refuse { color:#C0392B; font-weight:700; }
+  .note { color:var(--muted); font-size:14px; }
+  footer { max-width:1080px; margin:0 auto; padding:28px 24px 40px; color:var(--muted); font-size:14px; display:flex; gap:18px; flex-wrap:wrap; }
+  footer a { color:var(--ink); }
+  code { background:#EFECE3; padding:1px 6px; border-radius:6px; font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="logo-dark.png" alt="SupplyNaira logo">
+  <b>SupplyNaira</b>
+  <nav><a href="#how">How it works</a><a href="#receipts">Receipts</a><a href="https://github.com/Jacksonx28/supplynaira">GitHub</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <h1>Your supplier gets the <span class="g">exact naira</span> on the invoice. Only at your rate.</h1>
+    <p>A Nigerian importer who earns in dollars sets a floor exchange rate. SupplyNaira converts USDT to cNGN on Celo mainnet through Textile FX and pays the supplier the exact invoice amount, but only when the live rate meets the floor. Below the floor, it refuses, and the refusal goes on record too.</p>
+  </section>
+
+  <section id="how" class="grid">
+    <div class="card step"><n>STEP 1</n><h3>Invoice and floor</h3><p>The importer gives the supplier, the exact cNGN amount on the invoice, and the lowest rate they will accept.</p></div>
+    <div class="card step"><n>STEP 2</n><h3>Convert and pay</h3><p>If the live Textile FX rate meets the floor, the agent converts and pays the supplier wallet directly. If not, it refuses, on record.</p></div>
+    <div class="card step"><n>STEP 3</n><h3>Public receipt</h3><p>Every payment and every refusal gets a public receipt: invoice, rate against floor and benchmark, and the transaction hashes.</p></div>
+  </section>
+
+  <section id="receipts" class="card">
+    <h2 style="margin-bottom:6px;">Receipts</h2>
+    <p class="note" style="margin-bottom:12px;">Live payments appear here with their on-chain hashes as they happen.</p>
+    <table>
+      <tr><th>Receipt</th><th>Invoice</th><th>Rate</th><th>Floor</th><th>Decision</th></tr>
+      <tr><td>SN-20261127-8A6AA8</td><td>7,207.83 cNGN</td><td>1440.37</td><td>1400</td><td class="pay">PAY (dry run)</td></tr>
+      <tr><td>SN-20261127-14149B</td><td>7,207.83 cNGN</td><td>1440.37</td><td>99999</td><td class="refuse">REFUSE (dry run)</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-bottom:6px;">Agent identity</h2>
+    <p class="note">Agent wallet: <code>0xEaf286E0A356685D0A0B313304eF41882528811E</code><br>
+    Network: Celo mainnet. Corridor: USDT to cNGN via Textile FX. ERC-8004 identity: registration in progress.</p>
+  </section>
+</main>
+<footer>
+  <span>SupplyNaira. Built for the Celo Agents Open for Business hackathon.</span>
+  <a href="https://github.com/Jacksonx28/supplynaira">GitHub repo</a>
+</footer>
+</body>
+</html>
