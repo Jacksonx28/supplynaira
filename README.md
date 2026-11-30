@@ -69,3 +69,9 @@ Build window: 1–4 Dec 2026, per the project plan. Hard kill point 4 Dec: if no
 ## Licence
 
 Apache-2.0 — see `LICENSE`.
+
+## Product website
+
+The React + TypeScript website is in `src/`. It previews USD to naira and naira to USD using illustrative USDC/USDT rates; it does not execute payments. See [website setup and integration](docs/website.md).
+
+Run `npm install` and `npm run dev`. `npm run build` creates `dist/`. Vercel can deploy this repository using the included `vercel.json`.
