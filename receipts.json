@@ -1,0 +1,82 @@
+[
+ {
+  "benchmark": null,
+  "decision": "PAY",
+  "feeUSDT": null,
+  "floor": 1400,
+  "id": "SN-20261127-8A6AA8",
+  "invoiceCNGN": 7207.83,
+  "paymentTx": null,
+  "rate": 1440.368765,
+  "reasons": [
+   "Dry run only: floor check passed, no transaction sent.",
+   "Effective rate 1440.37 cNGN/USDT meets floor 1400.00"
+  ],
+  "status": "DRY_RUN",
+  "supplier": "0x1111111111111111111111111111111111111111",
+  "swapTx": null,
+  "timestamp": "2026-11-27T13:33:47.736Z",
+  "usdtPaid": null,
+  "usdtQuoted": 5.004156
+ },
+ {
+  "benchmark": null,
+  "decision": "REFUSED",
+  "feeUSDT": null,
+  "floor": 99999,
+  "id": "SN-20261127-14149B",
+  "invoiceCNGN": 7207.83,
+  "paymentTx": null,
+  "rate": 1440.368765,
+  "reasons": [
+   "Effective rate 1440.37 cNGN/USDT is below floor 99999.00",
+   "Shortfall: 98.56% below the floor"
+  ],
+  "status": "DRY_RUN",
+  "supplier": "0x1111111111111111111111111111111111111111",
+  "swapTx": null,
+  "timestamp": "2026-11-27T13:33:50.000Z",
+  "usdtPaid": null,
+  "usdtQuoted": 5.004156
+ },
+ {
+  "benchmark": null,
+  "decision": "PAY",
+  "feeUSDT": null,
+  "floor": 1416.55,
+  "id": "SN-20261201-6790E0",
+  "invoiceCNGN": 2023.639373,
+  "paymentTx": null,
+  "rate": 1445.46,
+  "reasons": [
+   "Dry run only: floor check passed, no transaction sent.",
+   "Effective rate 1445.46 cNGN/USDT meets floor 1416.55"
+  ],
+  "status": "DRY_RUN",
+  "supplier": "0x3d03202fAF8EC9EBc130Fb06B889445BDDC0D3B3",
+  "swapTx": null,
+  "timestamp": "2026-12-01T15:03:04.586Z",
+  "usdtPaid": null,
+  "usdtQuoted": 1.399999
+ },
+ {
+  "benchmark": null,
+  "decision": "REFUSED",
+  "feeUSDT": null,
+  "floor": 1488.82,
+  "id": "SN-20261201-3493FA",
+  "invoiceCNGN": 2023.639373,
+  "paymentTx": null,
+  "rate": 1445.46,
+  "reasons": [
+   "Effective rate 1445.46 cNGN/USDT is below floor 1488.82",
+   "Shortfall: 2.91% below the floor"
+  ],
+  "status": "REFUSED",
+  "supplier": "0x3d03202fAF8EC9EBc130Fb06B889445BDDC0D3B3",
+  "swapTx": null,
+  "timestamp": "2026-12-01T15:03:10.704Z",
+  "usdtPaid": null,
+  "usdtQuoted": 1.399999
+ }
+]

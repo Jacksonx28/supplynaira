@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Receipt - SupplyNaira</title>
+<meta name="description" content="A single SupplyNaira receipt in full: invoice, quote, rate against floor and benchmark, decision, and transaction links on Celo mainnet.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SupplyNaira">
+<meta property="og:title" content="SupplyNaira receipt">
+<meta property="og:description" content="The full breakdown of one SupplyNaira supplier payment check: invoice amount, quoted cost, rate against floor and benchmark, the decision, and transaction links.">
+<meta property="og:url" content="https://supplynaira.vercel.app/receipt.html">
+<meta property="og:image" content="https://supplynaira.vercel.app/logo-dark.png">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="SupplyNaira logo: green and gold exchange arrows forming an S around a naira sign">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SupplyNaira receipt">
+<meta name="twitter:description" content="One SupplyNaira receipt in full: invoice, quote, rate, floor, benchmark, decision and transaction links on Celo.">
+<meta name="twitter:image" content="https://supplynaira.vercel.app/logo-dark.png">
+<style>
+  :root {
+    --green:#12A35E; --gold:#E0A419; --ink:#0B0F14; --paper:#F7F5EF; --surface:#FFFFFF;
+    --muted:#5B6470; --border:#E6E2D8; --rowborder:#EFECE3; --codebg:#EFECE3; --red:#C0392B;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --green:#35D07F; --gold:#FBCC5C; --ink:#F4F1E8; --paper:#0B0F14; --surface:#141A21;
+      --muted:#9AA5B1; --border:#26303B; --rowborder:#1E2833; --codebg:#1E2833; --red:#FF7A6B;
+    }
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--paper); color:var(--ink); line-height:1.55; }
+  a { color:var(--green); }
+  header { display:flex; align-items:center; gap:12px; padding:18px 24px; max-width:1080px; margin:0 auto; flex-wrap:wrap; }
+  header img { width:40px; height:40px; border-radius:9px; }
+  header b { font-size:19px; letter-spacing:-0.01em; }
+  header nav { margin-left:auto; display:flex; gap:20px; font-size:14px; align-items:center; flex-wrap:wrap; }
+  header nav a { color:var(--ink); text-decoration:none; opacity:.78; }
+  .ticker { font-size:13px; font-weight:600; color:var(--muted); border:1px solid var(--border); background:var(--surface); border-radius:999px; padding:5px 12px; }
+  .ticker b { color:var(--green); font-weight:700; }
+  main { max-width:860px; margin:0 auto; padding:24px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; margin:20px 0; }
+  .badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.03em; white-space:nowrap; }
+  .badge-pay { background:rgba(53,208,127,.16); color:var(--green); }
+  .badge-refuse { background:rgba(255,122,107,.14); color:var(--red); }
+  .badge-dry { background:rgba(251,204,92,.18); color:var(--gold); }
+  .note { color:var(--muted); font-size:14px; }
+  dl { display:grid; grid-template-columns:200px 1fr; gap:0; }
+  dt { color:var(--muted); font-size:14px; padding:11px 8px 11px 0; border-bottom:1px solid var(--rowborder); }
+  dd { font-size:15px; padding:11px 0; border-bottom:1px solid var(--rowborder); }
+  .alert { border:1px solid var(--border); border-left:4px solid var(--gold); border-radius:10px; padding:14px 16px; margin:16px 0; font-size:15px; background:var(--surface); }
+  .alert.refused { border-left-color:var(--red); }
+  footer { max-width:1080px; margin:0 auto; padding:28px 24px 40px; color:var(--muted); font-size:14px; display:flex; gap:18px; flex-wrap:wrap; }
+  footer a { color:var(--ink); }
+  code { background:var(--codebg); padding:1px 6px; border-radius:6px; font-size:13px; word-break:break-all; }
+  h1 { font-size:28px; letter-spacing:-0.02em; word-break:break-all; }
+  @media (max-width:640px) { main { padding:16px; } .card { padding:18px; } dl { grid-template-columns:1fr; } dt { border-bottom:none; padding-bottom:0; } dd { padding-top:2px; } }
+</style>
+</head>
+<body>
+<header>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo-dark.png">
+    <img src="logo-light.png" alt="SupplyNaira logo">
+  </picture>
+  <b>SupplyNaira</b>
+  <nav>
+    <span class="ticker">Live rate: <b id="tickerRate">loading...</b></span>
+    <a href="index.html#calculator">Calculator</a>
+    <a href="index.html#how">How it works</a>
+    <a href="receipts.html">Receipts</a>
+    <a href="https://github.com/Jacksonx28/supplynaira">GitHub</a>
+  </nav>
+</header>
+<main>
+  <p class="note" style="margin-bottom:8px;"><a href="receipts.html">Back to all receipts</a></p>
+  <h1 id="receiptTitle">Receipt</h1>
+  <p id="receiptBadges" style="margin-top:10px;"></p>
+  <div id="receiptAlerts"></div>
+  <section class="card" id="receiptCard">
+    <p class="note">Loading receipt...</p>
+  </section>
+</main>
+<footer>
+  <span>SupplyNaira. Supplier payments at your floor rate, on Celo mainnet.</span>
+  <a href="index.html">Home</a>
+  <a href="https://github.com/Jacksonx28/supplynaira">GitHub repo</a>
+</footer>
+<script>
+  async function loadTicker() {
+    const el = document.getElementById('tickerRate');
+    try {
+      const r = await fetch('/api/quote?buyAmount=1000000000');
+      const d = await r.json();
+      if (!r.ok || !d.effectiveRate) throw new Error('no rate');
+      el.textContent = '1 USDT = ₦' + d.effectiveRate.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    } catch (e) {
+      el.textContent = 'unavailable';
+    }
+  }
+  loadTicker();
+  setInterval(loadTicker, 60000);
+
+  const fmtN = (n, d) => Number(n).toLocaleString('en-NG', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const txLink = h => h ? '<a href="https://celoscan.io/tx/' + h + '"><code>' + h + '</code></a>' : 'None';
+  const addrLink = a => a ? '<a href="https://celoscan.io/address/' + a + '"><code>' + a + '</code></a>' : 'n/a';
+
+  function badgeFor(r) {
+    let b = '';
+    if (r.decision === 'REFUSED') b += '<span class="badge badge-refuse">REFUSED</span>';
+    else b += '<span class="badge badge-pay">' + r.decision + '</span>';
+    if (r.status === 'DRY_RUN') b += ' <span class="badge badge-dry">DRY RUN</span>';
+    return b;
+  }
+
+  async function loadReceipt() {
+    const card = document.getElementById('receiptCard');
+    const id = new URLSearchParams(window.location.search).get('id');
+    if (!id) {
+      document.getElementById('receiptTitle').textContent = 'Receipt not found';
+      card.innerHTML = '<p class="note">No receipt ID was given. <a href="receipts.html">Browse the receipts board</a> and pick one.</p>';
+      return;
+    }
+    document.getElementById('receiptTitle').textContent = 'Receipt ' + id;
+    document.title = 'Receipt ' + id + ' - SupplyNaira';
+    let receipts;
+    try {
+      const r = await fetch('receipts.json');
+      if (!r.ok) throw new Error('ledger missing');
+      receipts = await r.json();
+    } catch (e) {
+      card.innerHTML = '<p class="note">Receipts are unavailable right now. Please try again in a moment.</p>';
+      return;
+    }
+    const rec = receipts.find(x => x.id === id);
+    if (!rec) {
+      document.getElementById('receiptTitle').textContent = 'Receipt not found';
+      card.innerHTML = '<p class="note">There is no receipt with the ID <code>' + id + '</code> in the public ledger. It may have been mistyped, or the payment has not been published yet. <a href="receipts.html">Browse the receipts board</a>.</p>';
+      return;
+    }
+
+    document.getElementById('receiptBadges').innerHTML = badgeFor(rec);
+    const alerts = document.getElementById('receiptAlerts');
+    let alertHtml = '';
+    if (rec.status === 'DRY_RUN') {
+      alertHtml += '<div class="alert">This was a <b>dry run</b>: the agent ran the full check against the live rate, but no transaction was sent and no money moved.</div>';
+    }
+    if (rec.decision === 'REFUSED') {
+      const why = (rec.reasons && rec.reasons.length) ? rec.reasons.join(' ') : 'The live rate was below the floor rate set by the importer.';
+      alertHtml += '<div class="alert refused"><b>Why this was refused:</b> ' + why + ' The agent does not convert below the floor, so the payment waits for a better rate instead of locking in a loss.</div>';
+    }
+    alerts.innerHTML = alertHtml;
+
+    const diffPct = ((rec.rate - rec.floor) / rec.floor * 100);
+    const rows = [
+      ['Receipt ID', '<code>' + rec.id + '</code>'],
+      ['Status', rec.status === 'DRY_RUN' ? 'Dry run (no transaction sent)' : rec.status],
+      ['Decision', rec.decision],
+      ['Timestamp', new Date(rec.timestamp).toUTCString()],
+      ['Supplier wallet', addrLink(rec.supplier)],
+      ['Invoice amount', fmtN(rec.invoiceCNGN, 2) + ' cNGN'],
+      ['Quoted cost', rec.usdtQuoted == null ? 'n/a' : fmtN(rec.usdtQuoted, 6) + ' USDT'],
+      ['Fee', rec.feeUSDT == null ? 'n/a' : fmtN(rec.feeUSDT, 6) + ' USDT'],
+      ['USDT actually paid', rec.usdtPaid == null ? 'None' : fmtN(rec.usdtPaid, 6) + ' USDT'],
+      ['Effective rate', fmtN(rec.rate, 2) + ' cNGN per USDT'],
+      ['Floor rate', fmtN(rec.floor, 2) + ' cNGN per USDT'],
+      ['Rate against floor', (diffPct >= 0 ? '+' : '') + fmtN(diffPct, 2) + '%'],
+      ['Market benchmark', rec.benchmark == null ? 'n/a' : fmtN(rec.benchmark, 2) + ' cNGN per USDT'],
+      ['Conversion (swap) tx', txLink(rec.swapTx)],
+      ['Supplier payment tx', txLink(rec.paymentTx)]
+    ];
+    if (rec.reasons && rec.reasons.length) {
+      rows.push(['Recorded reasons', rec.reasons.map(x => x).join('<br>')]);
+    }
+    card.innerHTML = '<dl>' + rows.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl>';
+  }
+  loadReceipt();
+</script>
+</body>
+</html>

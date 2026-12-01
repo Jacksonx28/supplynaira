@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Receipts - SupplyNaira</title>
+<meta name="description" content="The public SupplyNaira receipts board: every supplier payment and every floor refusal, with rates, floors, benchmarks and transaction links.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SupplyNaira">
+<meta property="og:title" content="SupplyNaira receipts: every payment, every refusal">
+<meta property="og:description" content="A public board of SupplyNaira receipts. Each one shows the invoice, the rate, the floor, the benchmark and the decision, with transaction links on Celo mainnet.">
+<meta property="og:url" content="https://supplynaira.vercel.app/receipts.html">
+<meta property="og:image" content="https://supplynaira.vercel.app/logo-dark.png">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="SupplyNaira logo: green and gold exchange arrows forming an S around a naira sign">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SupplyNaira receipts: every payment, every refusal">
+<meta name="twitter:description" content="Public receipts for exact cNGN supplier payments on Celo: invoice, rate, floor, benchmark, decision and transaction links.">
+<meta name="twitter:image" content="https://supplynaira.vercel.app/logo-dark.png">
+<style>
+  :root {
+    --green:#12A35E; --gold:#E0A419; --ink:#0B0F14; --paper:#F7F5EF; --surface:#FFFFFF;
+    --muted:#5B6470; --border:#E6E2D8; --rowborder:#EFECE3; --codebg:#EFECE3; --red:#C0392B;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --green:#35D07F; --gold:#FBCC5C; --ink:#F4F1E8; --paper:#0B0F14; --surface:#141A21;
+      --muted:#9AA5B1; --border:#26303B; --rowborder:#1E2833; --codebg:#1E2833; --red:#FF7A6B;
+    }
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--paper); color:var(--ink); line-height:1.55; }
+  a { color:var(--green); }
+  header { display:flex; align-items:center; gap:12px; padding:18px 24px; max-width:1080px; margin:0 auto; flex-wrap:wrap; }
+  header img { width:40px; height:40px; border-radius:9px; }
+  header b { font-size:19px; letter-spacing:-0.01em; }
+  header nav { margin-left:auto; display:flex; gap:20px; font-size:14px; align-items:center; flex-wrap:wrap; }
+  header nav a { color:var(--ink); text-decoration:none; opacity:.78; }
+  .ticker { font-size:13px; font-weight:600; color:var(--muted); border:1px solid var(--border); background:var(--surface); border-radius:999px; padding:5px 12px; }
+  .ticker b { color:var(--green); font-weight:700; }
+  main { max-width:1080px; margin:0 auto; padding:24px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; margin:20px 0; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:16px; margin:20px 0; }
+  .stat { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px; }
+  .stat .num { font-size:30px; font-weight:800; letter-spacing:-0.02em; }
+  .stat .lbl { font-size:13px; color:var(--muted); margin-top:2px; }
+  .filters { display:flex; gap:10px; flex-wrap:wrap; margin:4px 0 16px; }
+  .filters button { padding:9px 18px; font-size:14px; font-weight:700; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; }
+  .filters button.active { background:var(--green); border-color:var(--green); color:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--rowborder); }
+  th { color:var(--muted); font-weight:600; }
+  .badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.03em; white-space:nowrap; }
+  .badge-pay { background:rgba(53,208,127,.16); color:var(--green); }
+  .badge-refuse { background:rgba(255,122,107,.14); color:var(--red); }
+  .badge-dry { background:rgba(251,204,92,.18); color:var(--gold); }
+  .note { color:var(--muted); font-size:14px; }
+  footer { max-width:1080px; margin:0 auto; padding:28px 24px 40px; color:var(--muted); font-size:14px; display:flex; gap:18px; flex-wrap:wrap; }
+  footer a { color:var(--ink); }
+  code { background:var(--codebg); padding:1px 6px; border-radius:6px; font-size:13px; word-break:break-all; }
+  h1 { font-size:32px; letter-spacing:-0.02em; }
+  @media (max-width:640px) { main { padding:16px; } .card { padding:18px; } h1 { font-size:26px; } }
+</style>
+</head>
+<body>
+<header>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo-dark.png">
+    <img src="logo-light.png" alt="SupplyNaira logo">
+  </picture>
+  <b>SupplyNaira</b>
+  <nav>
+    <span class="ticker">Live rate: <b id="tickerRate">loading...</b></span>
+    <a href="index.html#calculator">Calculator</a>
+    <a href="index.html#how">How it works</a>
+    <a href="receipts.html">Receipts</a>
+    <a href="https://github.com/Jacksonx28/supplynaira">GitHub</a>
+  </nav>
+</header>
+<main>
+  <h1>Receipts</h1>
+  <p class="note" style="margin-top:8px; max-width:680px;">Every check the SupplyNaira agent runs is published here: payments that landed and refusals where the live rate fell below the importer's floor. Dry runs are labelled and never counted as payments.</p>
+
+  <section aria-label="Totals">
+    <div class="stats">
+      <div class="stat"><div class="num" id="statPayments">0</div><div class="lbl">Live payments made</div></div>
+      <div class="stat"><div class="num" id="statPaid">₦0.00</div><div class="lbl">Total cNGN paid to suppliers</div></div>
+      <div class="stat"><div class="num" id="statRefusals">0</div><div class="lbl">Refusals on record</div></div>
+      <div class="stat"><div class="num" id="statReceipts">0</div><div class="lbl">Receipts published</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="filters" role="group" aria-label="Filter receipts">
+      <button id="filterAll" class="active">All</button>
+      <button id="filterPaid">Paid</button>
+      <button id="filterRefused">Refused</button>
+    </div>
+    <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr><th>Receipt</th><th>Date</th><th>Invoice</th><th>Supplier</th><th>Rate</th><th>Floor</th><th>Benchmark</th><th>Decision</th><th></th></tr>
+      </thead>
+      <tbody id="boardBody"><tr><td colspan="9" class="note">Loading receipts...</td></tr></tbody>
+    </table>
+    </div>
+    <p class="note" id="boardNote" style="margin-top:12px;"></p>
+  </section>
+</main>
+<footer>
+  <span>SupplyNaira. Supplier payments at your floor rate, on Celo mainnet.</span>
+  <a href="index.html">Home</a>
+  <a href="https://github.com/Jacksonx28/supplynaira">GitHub repo</a>
+</footer>
+<script>
+  async function loadTicker() {
+    const el = document.getElementById('tickerRate');
+    try {
+      const r = await fetch('/api/quote?buyAmount=1000000000');
+      const d = await r.json();
+      if (!r.ok || !d.effectiveRate) throw new Error('no rate');
+      el.textContent = '1 USDT = ₦' + d.effectiveRate.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    } catch (e) {
+      el.textContent = 'unavailable';
+    }
+  }
+  loadTicker();
+  setInterval(loadTicker, 60000);
+
+  const fmtN = (n, d) => Number(n).toLocaleString('en-NG', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const shortAddr = a => a ? a.slice(0, 6) + '...' + a.slice(-4) : 'n/a';
+
+  function badgeFor(r) {
+    let b = '';
+    if (r.decision === 'REFUSED') b += '<span class="badge badge-refuse">REFUSED</span>';
+    else b += '<span class="badge badge-pay">' + r.decision + '</span>';
+    if (r.status === 'DRY_RUN') b += ' <span class="badge badge-dry">DRY RUN</span>';
+    return b;
+  }
+
+  let allReceipts = [];
+  let currentFilter = 'ALL';
+
+  function renderBoard() {
+    const body = document.getElementById('boardBody');
+    const note = document.getElementById('boardNote');
+    let rows = allReceipts.slice().reverse();
+    if (currentFilter === 'PAID') rows = rows.filter(x => x.decision === 'PAID' || x.decision === 'PAY');
+    if (currentFilter === 'REFUSED') rows = rows.filter(x => x.decision === 'REFUSED');
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="9" class="note">No receipts match this filter yet.</td></tr>';
+    } else {
+      body.innerHTML = rows.map(x =>
+        '<tr><td><a href="receipt.html?id=' + x.id + '">' + x.id + '</a></td>' +
+        '<td>' + x.timestamp.slice(0, 10) + '</td>' +
+        '<td>' + fmtN(x.invoiceCNGN, 2) + ' cNGN</td>' +
+        '<td><code>' + shortAddr(x.supplier) + '</code></td>' +
+        '<td>' + fmtN(x.rate, 2) + '</td>' +
+        '<td>' + fmtN(x.floor, 2) + '</td>' +
+        '<td>' + (x.benchmark == null ? 'n/a' : fmtN(x.benchmark, 2)) + '</td>' +
+        '<td>' + badgeFor(x) + '</td>' +
+        '<td><a href="receipt.html?id=' + x.id + '">Details</a></td></tr>'
+      ).join('');
+    }
+    note.textContent = 'Showing ' + rows.length + ' of ' + allReceipts.length + ' receipts.';
+  }
+
+  function setFilter(name, btn) {
+    currentFilter = name;
+    document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderBoard();
+  }
+  document.getElementById('filterAll').addEventListener('click', e => setFilter('ALL', e.target));
+  document.getElementById('filterPaid').addEventListener('click', e => setFilter('PAID', e.target));
+  document.getElementById('filterRefused').addEventListener('click', e => setFilter('REFUSED', e.target));
+
+  async function loadBoard() {
+    try {
+      const r = await fetch('receipts.json');
+      if (!r.ok) throw new Error('ledger missing');
+      allReceipts = await r.json();
+      const livePaid = allReceipts.filter(x => x.status !== 'DRY_RUN' && (x.decision === 'PAID' || x.decision === 'PAY'));
+      const totalPaid = livePaid.reduce((s, x) => s + (x.invoiceCNGN || 0), 0);
+      document.getElementById('statPayments').textContent = livePaid.length;
+      document.getElementById('statPaid').textContent = '₦' + fmtN(totalPaid, 2);
+      document.getElementById('statRefusals').textContent = allReceipts.filter(x => x.decision === 'REFUSED').length;
+      document.getElementById('statReceipts').textContent = allReceipts.length;
+      renderBoard();
+    } catch (e) {
+      document.getElementById('boardBody').innerHTML = '<tr><td colspan="9" class="note">Receipts are unavailable right now. Please try again in a moment.</td></tr>';
+    }
+  }
+  loadBoard();
+</script>
+</body>
+</html>
