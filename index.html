@@ -39,13 +39,54 @@
 <header>
   <img src="logo-dark.png" alt="SupplyNaira logo">
   <b>SupplyNaira</b>
-  <nav><a href="#how">How it works</a><a href="#receipts">Receipts</a><a href="https://github.com/Jacksonx28/supplynaira">GitHub</a></nav>
+  <nav><a href="#calculator">Calculator</a><a href="#how">How it works</a><a href="#receipts">Receipts</a><a href="https://github.com/Jacksonx28/supplynaira">GitHub</a></nav>
 </header>
 <main>
   <section class="hero">
     <h1>Your supplier gets the <span class="g">exact naira</span> on the invoice. Only at your rate.</h1>
     <p>A Nigerian importer who earns in dollars sets a floor exchange rate. SupplyNaira converts USDT to cNGN on Celo mainnet through Textile FX and pays the supplier the exact invoice amount, but only when the live rate meets the floor. Below the floor, it refuses, and the refusal goes on record too.</p>
   </section>
+
+  <section id="calculator" class="card">
+    <h2 style="margin-bottom:6px;">Try the floor: the payment calculator</h2>
+    <p class="note" style="margin-bottom:16px;">Enter an invoice amount and the lowest rate you would accept. The calculator checks the live Textile FX rate on Celo mainnet and gives the same verdict the agent gives: PAY, or REFUSE. This is a quote only, no payment is made.</p>
+    <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:end;">
+      <label style="flex:1; min-width:180px; font-size:14px; color:var(--muted);">Invoice amount (cNGN)
+        <input id="calcAmount" type="number" min="100" step="any" value="7207.83" style="display:block; width:100%; margin-top:6px; padding:11px 12px; font-size:16px; border:1px solid #D8D3C6; border-radius:10px; background:var(--paper); color:var(--ink);">
+      </label>
+      <label style="flex:1; min-width:180px; font-size:14px; color:var(--muted);">Your floor rate (NGN per 1 USDT)
+        <input id="calcFloor" type="number" min="1" step="any" value="1400" style="display:block; width:100%; margin-top:6px; padding:11px 12px; font-size:16px; border:1px solid #D8D3C6; border-radius:10px; background:var(--paper); color:var(--ink);">
+      </label>
+      <button id="calcBtn" style="padding:12px 22px; font-size:16px; font-weight:700; border:none; border-radius:10px; background:var(--green); color:#fff; cursor:pointer;">Check the rate</button>
+    </div>
+    <div id="calcOut" style="margin-top:18px; font-size:16px;"></div>
+  </section>
+  <script>
+    const out = document.getElementById('calcOut');
+    const fmt = (n, d=2) => n.toLocaleString('en-NG', { minimumFractionDigits: d, maximumFractionDigits: d });
+    async function runCalc() {
+      const amount = parseFloat(document.getElementById('calcAmount').value);
+      const floor = parseFloat(document.getElementById('calcFloor').value);
+      if (!amount || amount <= 0 || !floor || floor <= 0) { out.innerHTML = '<span class="refuse">Enter a valid invoice amount and floor rate.</span>'; return; }
+      out.textContent = 'Checking the live rate...';
+      try {
+        const base = Math.round(amount * 1e6);
+        const r = await fetch('/api/quote?buyAmount=' + base);
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'quote failed');
+        const rate = d.effectiveRate;
+        const diff = ((rate - floor) / floor * 100);
+        if (rate >= floor) {
+          out.innerHTML = '<span class="pay" style="font-size:20px;">PAY</span> &nbsp;Live rate <b>' + fmt(rate) + '</b> meets your floor of ' + fmt(floor) + ' (' + (diff >= 0 ? '+' : '') + fmt(diff) + '%). The importer pays <b>' + fmt(d.takerPaysUSDT) + ' USDT</b> and the supplier receives exactly <b>' + fmt(d.buyAmountCNGN) + ' cNGN</b>.';
+        } else {
+          out.innerHTML = '<span class="refuse" style="font-size:20px;">REFUSE</span> &nbsp;Live rate <b>' + fmt(rate) + '</b> is below your floor of ' + fmt(floor) + ' (' + fmt(diff) + '%). SupplyNaira would not pay at this rate, and the refusal would go on record.';
+        }
+      } catch (e) {
+        out.innerHTML = '<span class="refuse">Live rate unavailable right now. Try again in a moment.</span>';
+      }
+    }
+    document.getElementById('calcBtn').addEventListener('click', runCalc);
+  </script>
 
   <section id="how" class="grid">
     <div class="card step"><n>STEP 1</n><h3>Invoice and floor</h3><p>The importer gives the supplier, the exact cNGN amount on the invoice, and the lowest rate they will accept.</p></div>
