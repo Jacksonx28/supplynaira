@@ -582,6 +582,7 @@ export default function PaymentPage({ onNavigate }: Props) {
             <span className="sp-pill sp-pill-success">Agreement recorded</span>
             <h2>Send exactly this amount.</h2>
             <div className="sp-result-amount"><span>You send</span><strong>{formatAmount(freshQuote.takerPaysUSDT, 6)} <span className="sp-result-unit">USDT</span></strong></div>
+            <div className="sp-pay-actions"><CopyButton text={freshQuote.takerPaysUSDT.toFixed(6)} label="Copy amount"/></div>
             <div className="sp-wallet-row"><div><span className="sp-helper">Agent wallet, on Celo</span><code>{AGENT_WALLET}</code></div><CopyButton text={AGENT_WALLET}/></div>
             <p className="sp-helper">Keep your payment reference with the transfer: <strong>{instruction.id}</strong></p>
             <ol className="sp-pay-list">
@@ -612,6 +613,7 @@ export default function PaymentPage({ onNavigate }: Props) {
         </div>)}
       </div>
       <StatRows rows={totalRows}/>
+      {agreedTotal > 0 && <div className="sp-pay-actions"><CopyButton text={agreedTotal.toFixed(6)} label="Copy total to fund"/></div>}
       <div className="sp-pay-actions"><button type="button" className="sp-button-secondary" onClick={startNewOrder}>Start another order</button></div>
     </section>}
 
