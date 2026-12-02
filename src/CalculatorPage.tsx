@@ -163,9 +163,11 @@ export default function CalculatorPage({ onNavigate, onSaved }: CalculatorPagePr
 
   return <div className="sp-calculator-page">
     <header className="sp-page-heading">
+      <div>
       <p className="sp-eyebrow">THE MONEY MATHS</p>
       <h1>Big plans. Clear numbers.</h1>
       <p>Check a supplier invoice against your minimum rate, or explore a USD and naira estimate.</p>
+      </div>
     </header>
 
     <div className="sp-tabs sp-calculator-tabs" role="tablist" aria-label="Calculator type">

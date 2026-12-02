@@ -344,9 +344,11 @@ export default function PaymentPage({ onNavigate }: Props) {
 
   return <div className="sp-pay-page">
     <header className="sp-page-heading">
+      <div>
       <p className="sp-eyebrow">PAY A SUPPLIER</p>
       <h1>Agree the rate. Then send.</h1>
       <p>Check the numbers, share them with your supplier, and only send after you both agree. No agreement means there is no way to send.</p>
+      </div>
     </header>
 
     {offer ? <section className="sp-panel sp-offer-panel" aria-labelledby="offer-heading">
@@ -635,9 +637,11 @@ export function SupplierAgreePage({ onNavigate }: Props) {
 
   return <div className="sp-agree-page">
     <header className="sp-page-heading">
+      <div>
       <p className="sp-eyebrow">A PAYMENT TO REVIEW</p>
       <h1>{importerOffer ? <>The importer offers ₦{formatAmount(importerOffer.proposedRate)}.</> : <>{terms.importerName} wants to pay you with SupplyNaira.</>}</h1>
       <p>Check the amount, check the wallet, then agree, counter, or decline. Nothing is sent until both sides agree.</p>
+      </div>
     </header>
 
     <section className="sp-panel">
