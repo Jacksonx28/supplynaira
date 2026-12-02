@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowDownUp, Check, CheckCircle2, Clock3, Info, LoaderCircle, ReceiptText, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowDownUp, ArrowLeftRight, Check, CheckCircle2, Clock3, Info, LoaderCircle, ReceiptText, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import { calculateQuote, getAmountError, type Asset, type Direction } from './quote';
 import { assessQuote, fetchLiveQuote, getQuoteAgeMs, makeCheck, parseFloor, parseInvoice, saveCheck, type LiveQuote } from './liveQuote';
 
@@ -161,7 +161,7 @@ export default function CalculatorPage({ onNavigate, onSaved }: CalculatorPagePr
 
     <div className="sp-tabs sp-calculator-tabs" role="tablist" aria-label="Calculator type">
       <button id="invoice-tab" role="tab" aria-selected={mode === 'invoice'} aria-controls="invoice-panel" tabIndex={mode === 'invoice' ? 0 : -1} onClick={() => selectMode('invoice')} onKeyDown={event => { if (['ArrowRight', 'ArrowLeft', 'End'].includes(event.key)) { event.preventDefault(); selectMode('estimate'); document.getElementById('estimate-tab')?.focus(); } }}><ReceiptText size={17}/>Supplier invoice</button>
-      <button id="estimate-tab" role="tab" aria-selected={mode === 'estimate'} aria-controls="estimate-panel" tabIndex={mode === 'estimate' ? 0 : -1} onClick={() => selectMode('estimate')} onKeyDown={event => { if (['ArrowRight', 'ArrowLeft', 'Home'].includes(event.key)) { event.preventDefault(); selectMode('invoice'); document.getElementById('invoice-tab')?.focus(); } }}><ArrowDownUp size={17}/>USD ↔ naira estimate</button>
+      <button id="estimate-tab" role="tab" aria-selected={mode === 'estimate'} aria-controls="estimate-panel" tabIndex={mode === 'estimate' ? 0 : -1} onClick={() => selectMode('estimate')} onKeyDown={event => { if (['ArrowRight', 'ArrowLeft', 'Home'].includes(event.key)) { event.preventDefault(); selectMode('invoice'); document.getElementById('invoice-tab')?.focus(); } }}><ArrowDownUp size={17}/>USD <ArrowLeftRight size={13} aria-hidden="true"/> naira estimate</button>
     </div>
 
     {mode === 'invoice' ? <section id="invoice-panel" role="tabpanel" aria-labelledby="invoice-tab" className="sp-page-grid">
