@@ -16,6 +16,12 @@ const FRESH_FOR_MS = 60_000;
 const formatAmount = (amount: number, maximumFractionDigits = 2) => amount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits });
 const formatTime = (value: string) => new Intl.DateTimeFormat('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(value));
 
+const ORDER_STATUS_LABELS: Record<PaymentInstruction['status'], string> = {
+  'awaiting-agreement': 'Awaiting agreement',
+  'agreed': 'Agreed, ready to fund',
+  'funded': 'Funded',
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -121,6 +127,7 @@ export default function PaymentPage({ onNavigate }: Props) {
   const [gateNonce, setGateNonce] = useState(0);
   const [fundedOpen, setFundedOpen] = useState(false);
   const fundedDialog = useRef<HTMLDialogElement>(null);
+  const [orders, setOrders] = useState<PaymentInstruction[]>(() => loadInstructions());
 
   useEffect(() => {
     mounted.current = true;
@@ -172,6 +179,8 @@ export default function PaymentPage({ onNavigate }: Props) {
   }, [step, gateNonce, instruction]);
 
   useEffect(() => { if (fundedOpen) fundedDialog.current?.showModal(); }, [fundedOpen]);
+
+  useEffect(() => { setOrders(loadInstructions()); }, [instruction, step]);
 
   const parsedInvoice = parseInvoice(invoice);
   const parsedFloor = parseFloor(floor);
@@ -340,7 +349,50 @@ export default function PaymentPage({ onNavigate }: Props) {
     setFundedOpen(true);
   }
 
+  function startNewOrder() {
+    abortPending();
+    setStep(1);
+    setInvoice('');
+    setFloor('');
+    setAttempted(false);
+    setRequestError('');
+    setChecked(null);
+    setAge(0);
+    setValidationError('');
+    setResumable(null);
+    setOffer(null);
+    setShowCounter(false);
+    setCounterLink('');
+    setAcceptedCode('');
+    setImporterName('');
+    setSupplierName('');
+    setSupplierWallet('');
+    setInvoiceRef('');
+    setDetailsError('');
+    setInstruction(null);
+    setCodeInput('');
+    setWalletInput('');
+    setCodeError('');
+    setInlineOpen(false);
+    setInlineWallet('');
+    setInlineError('');
+    setGateState('idle');
+    setFreshQuote(null);
+    setGateError('');
+    setGateNonce(0);
+    setFundedOpen(false);
+    setOrders(loadInstructions());
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   const shareUrl = instruction ? `${window.location.origin}/agree?d=${encodeSharePayload(instruction)}` : '';
+
+  const totalInvoices = orders.reduce((sum, order) => sum + order.invoiceCNGN, 0);
+  const agreedTotal = orders.filter(order => order.status === 'agreed').reduce((sum, order) => sum + order.quote.takerPaysUSDT, 0);
+  const fundedTotal = orders.filter(order => order.status === 'funded').reduce((sum, order) => sum + order.quote.takerPaysUSDT, 0);
+  const totalRows: Array<[string, ReactNode]> = [['Total invoices', `₦${formatAmount(totalInvoices)} cNGN`]];
+  if (agreedTotal > 0) totalRows.push(['Agreed, ready to fund', `${formatAmount(agreedTotal, 6)} USDT`]);
+  if (fundedTotal > 0) totalRows.push(['Funded', `${formatAmount(fundedTotal, 6)} USDT`]);
 
   return <div className="sp-pay-page">
     <header className="sp-page-heading">
@@ -509,7 +561,7 @@ export default function PaymentPage({ onNavigate }: Props) {
             ['Your floor', `${formatAmount(instruction.floor)} cNGN / USDT`],
           ]}/>
           <p className="sp-helper">The agent converts at or above your floor and pays your supplier. The receipt appears on the public board once it settles.</p>
-          <div className="sp-pay-actions"><button type="button" className="sp-button" onClick={() => onNavigate('/receipts')}>View public receipts</button></div>
+          <div className="sp-pay-actions"><button type="button" className="sp-button" onClick={() => onNavigate('/receipts')}>View public receipts</button><button type="button" className="sp-button-secondary" onClick={startNewOrder}>Start another order</button></div>
         </> : gateState === 'checking' || gateState === 'idle' ? <>
           <LogoSpinner size={52}/>
           <h2 role="status">Checking the live rate one more time.</h2>
@@ -544,6 +596,24 @@ export default function PaymentPage({ onNavigate }: Props) {
         </>}
       </section>}
     </>}
+
+    {orders.length > 0 && <section className="sp-panel sp-batch-panel" aria-labelledby="batch-heading">
+      <div className="sp-panel-heading"><div><p className="sp-eyebrow">YOUR ORDERS</p><h2 id="batch-heading">More than one supplier? Stack the orders.</h2></div><span className="sp-pill">{orders.length} {orders.length === 1 ? 'order' : 'orders'}</span></div>
+      <p>Create each order here and send each supplier their own agreement link. When orders are agreed, you can fund the combined total in one transfer to the agent wallet. Each supplier is still paid separately, at or above their own order's floor, with their own public receipt.</p>
+      <div className="sp-batch-list">
+        {orders.map(order => <div className="sp-batch-row" key={order.id}>
+          <span className="sp-batch-id">{order.id}</span>
+          <span className="sp-batch-supplier">{order.supplierName || 'Supplier'}</span>
+          <span className="sp-batch-meta">₦{formatAmount(order.invoiceCNGN)} cNGN</span>
+          <span className="sp-batch-meta">Floor ₦{formatAmount(order.floor)} per USDT</span>
+          <span className={`sp-pill ${order.status === 'awaiting-agreement' ? '' : 'sp-pill-success'}`}>{ORDER_STATUS_LABELS[order.status]}</span>
+          <span className="sp-batch-amount">{formatAmount(order.quote.takerPaysUSDT, 6)} USDT</span>
+          {order.status === 'awaiting-agreement' && <CopyButton text={`${window.location.origin}/agree?d=${encodeSharePayload(order)}`} label="Copy agreement link"/>}
+        </div>)}
+      </div>
+      <StatRows rows={totalRows}/>
+      <div className="sp-pay-actions"><button type="button" className="sp-button-secondary" onClick={startNewOrder}>Start another order</button></div>
+    </section>}
 
     <dialog ref={fundedDialog} className="sp-dialog" aria-labelledby="funded-title" onClose={() => setFundedOpen(false)}
       onClick={event => { if (event.target === fundedDialog.current) fundedDialog.current?.close(); }}>

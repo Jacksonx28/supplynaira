@@ -121,3 +121,18 @@
   .sp-pay-steps li{font-size:11px;padding:5px 8px}
 }
 /* ===== End payment flow ===== */
+
+/* ===== Batch orders (Pay page) ===== */
+.sp-batch-panel{margin-top:26px}
+.sp-batch-list{display:flex;flex-direction:column}
+.sp-batch-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:15px 0;border-top:1px solid var(--line)}
+.sp-batch-row .sp-pill{margin-bottom:0}
+.sp-batch-id{font-family:'Manrope',sans-serif;font-weight:700}
+.sp-batch-supplier{font-weight:600}
+.sp-batch-meta{color:var(--muted);font-size:13px}
+.sp-batch-amount{margin-left:auto;font-weight:700}
+@media(max-width:700px){
+  .sp-batch-row{flex-direction:column;align-items:flex-start;gap:6px}
+  .sp-batch-amount{margin-left:0}
+}
+/* ===== End batch orders ===== */
