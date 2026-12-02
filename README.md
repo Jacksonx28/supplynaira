@@ -1,77 +1,67 @@
 # SupplyNaira
 
-A Lagos importer who earns in dollars pays his local suppliers the exact naira amount on their invoices, straight from USD₮ — and only when the exchange rate meets his floor.
+A clearer way to check a supplier invoice against your minimum exchange rate. SupplyNaira previews the USDT needed for an exact cNGN invoice amount on Celo, compares the effective rate with your floor, and lets you save the result.
 
-SupplyNaira is an agent for the **Stablecoin Corridors** track of Celo's *Agents Open for Business* hackathon (Loops House). It converts USD₮ to cNGN on **Textile FX** (Celo mainnet), pays the supplier's wallet, and issues a public receipt for every payment.
+**Current scope: quotes and estimates only.** This website does not connect wallets, reserve rates, execute swaps, send payments, or pay Nigerian bank accounts. Saved checks and sample dry runs are not transaction receipts. cNGN is a naira stablecoin, not a bank deposit.
 
-## The job, in one flow
+## Product pages
 
-1. The importer enters three things: the supplier's wallet, the invoice amount in cNGN (the exact amount that must land), and his floor rate (the minimum NGN per USD₮ he will accept).
-2. The agent requests a firm Textile FX quote (exact-out, bound to the taker wallet).
-3. **Floor check, in deterministic code — no LLM touches money.** If the effective rate is below the floor, the agent refuses, records the refusal with the quote, and stops. If the rate meets the floor, it proceeds.
-4. The agent executes the tagged Textile FX conversion (attribution tag appended to the swap calldata) and pays the exact cNGN amount to the supplier.
-5. A public receipt is issued: invoice amount, rate achieved vs floor and vs benchmark, conversion tx hash, payment tx hash, supplier wallet, timestamp.
+| Page | Purpose |
+| --- | --- |
+| `/` | Product introduction, interactive sample rate decisions, and links to the tools. |
+| `/calculator` | A live supplier-invoice quote check, plus a separate illustrative USD to naira / naira to USD calculator. |
+| `/receipts` | The public receipt ledger loaded from `receipts.json`, retaining reported statuses and dry-run labels. |
+| `/receipt?id=<receipt-id>` | Shareable detail for a public ledger record, including supplied quote, reason, and transaction evidence. |
+| `/saved-checks` | Checks explicitly saved in this browser, with search, filters, details, and JSON export. |
+| `/how-it-works` | The invoice and minimum-rate workflow, currency glossary, and agent identity information. |
 
-The refusal is the point: an agent that will not move your money at a bad rate is one you can trust with a real invoice.
+The interface uses React, TypeScript, Vite, Lucide icons, and GSAP. It adapts to mobile screens, offers light and dark themes, supports keyboard navigation, and respects the system reduced-motion preference.
 
-## Why this job
+## Run and verify
 
-- Supplier payments for a small importer is a sponsor-named idea for this track, and the emptiest lane in the published field: every published Corridors build found at scan time (25 Nov 2026) was freelancer/contractor payroll.
-- People get paid and spend in naira. Importers earn in dollars and owe in naira; the gap between the two is where their margin leaks.
+Use a recent Node.js release with native TypeScript stripping and npm. Node.js 25.6.1 was used during development.
 
-## Track requirements — how this entry meets them
+```sh
+npm install
+npm run dev
+npm run build
+node --test src/quote.test.mjs src/liveQuote.test.mjs tests/quote-api.test.mjs
+```
 
-| Requirement | How SupplyNaira meets it |
-|---|---|
-| At least one tagged Textile FX conversion on Celo mainnet in a listed corridor, used in the product flow | USD₮ → cNGN conversions are the product flow; the attribution tag is appended to `transactions.swap.data` before sending |
-| Payments in a local stablecoin reach a recipient outside the team | cNGN is paid to the named supplier's wallet, outside the team and not funded by the team |
-| ERC-8004 identity | The agent registers on the ERC-8004 Identity Registry (`0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`) before its first counted transaction; see `agent/registration.json` |
-| No arbitrage, self-trading, or acting as a Textile maker | None. Every conversion settles a real supplier invoice |
+The Vite development server serves the frontend. Use `vercel dev` to run the frontend together with the `/api/quote` serverless function locally, or use a Vercel deployment for the live quote flow. The illustrative calculator works without that endpoint. `npm run preview` serves the built frontend only.
 
-## Judging (Stablecoin Corridors, 25% each)
+See [website setup and behavior](docs/website.md) for the file map, quote handling, storage, motion, and deployment notes. `vercel.json` configures the build output and deep links for the product pages.
 
-| Criterion | Evidence in this repo / entry |
-|---|---|
-| Quality of execution | Deterministic floor guard, exact-out quotes, one-transaction settlement, public receipts |
-| Clear value proposition | One sentence, above: exact naira invoice paid from dollars, only at your rate or better |
-| Initial traction with tagged onchain activity | Live proof table below, filled as real payments land |
-| A named user with a real job done | Named importer and supplier, added when the first real payment is made |
+## How the live check works
 
-## Live proof
+1. Enter the exact invoice amount in cNGN and the minimum cNGN per USDT you will accept.
+2. Request a read-only quote preview from Textile FX through `/api/quote`.
+3. Compare the effective quoted rate with the floor. A rate equal to or above the floor meets it; a lower rate does not.
+4. Optionally choose **Save this check** while the result is fresh. Records remain in this browser and can be reviewed or exported on the Saved checks page.
 
-_Status as of 25 Nov 2026: design complete, build not yet started. This table is filled only with real mainnet transactions — nothing here is simulated._
+A successful rate check does not approve or execute a payment. A result more than 60 seconds old must be refreshed before it can be saved. This freshness rule is a UI safeguard, not a guaranteed quote lifetime or reserved price.
 
-| # | Date | Invoice (cNGN) | Rate achieved | Floor | Conversion tx | Payment tx | Recipient |
-|---|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — | — |
+The separate USD/naira calculator uses fixed illustrative USDC and USDT rates with an example 0.5% fee. It is not a live price feed.
 
-## Corridor facts (measured live, 25 Nov 2026)
+## Project direction
 
-- USDT→cNGN on Textile FX: last 1441.57 NGN per USD₮, depth to ~45,547 USD₮, minimum 1 USD₮
-- Preview: 5 USD₮ → 7,207.83 cNGN at 1441.57, fee 0.000999 USD₮ (2 bps)
+SupplyNaira began as a proposed supplier-payment agent for the **Stablecoin Corridors** track of Celo’s *Agents Open for Business* hackathon. The intended future payment flow is an exact-output USDT to cNGN conversion, a deterministic minimum-rate guard, an external supplier payment, and a public receipt derived from confirmed transactions.
 
-## Key addresses (Celo mainnet, chain 42220)
+Those payment capabilities are not implemented by this website. Remaining work includes authenticated payment authorization, destination verification, execution and settlement tracking, and provider-derived transaction receipts. The supplied public ledger is displayed as recorded; dry runs and refusals are not recast as successful payments.
 
-- USD₮: `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`
-- cNGN: `0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f`
-- Textile LimitOrderReactor: `0xa9AA0a64769cBed4d3B1Ceb4Df01CdE915C235b3`
-- ERC-8004 Identity Registry: `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`
+The project is registered as **ERC-8004 agent ID 10201** on Celo. See the [registration transaction](https://celoscan.io/tx/0x101e3ba7717c767cc04a09dccd845f487887e0af7768dc08693ec0dc5e11331d) and [`agent/registration.json`](agent/registration.json). The recorded attribution tag is `celo_c0228acc2fa8`. Registration establishes agent identity, not proof of a supplier payment.
 
-## Not built yet
+## Celo reference addresses
 
-- Agent code (quote → floor check → tagged swap → payment → receipt)
-- ERC-8004 registration transaction
-- First live supplier payment
-- Demo video
+| Asset or contract | Address |
+| --- | --- |
+| USDT | `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e` |
+| cNGN | `0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f` |
+| Textile LimitOrderReactor | `0xa9AA0a64769cBed4d3B1Ceb4Df01CdE915C235b3` |
+| ERC-8004 Identity Registry | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` |
 
-Build window: 1–4 Dec 2026, per the project plan. Hard kill point 4 Dec: if no live tagged mainnet conversion exists by then, this entry is dropped.
+These references do not indicate that this application has executed a transaction. No live payment evidence is claimed by the sample records.
 
 ## Licence
 
-Apache-2.0 — see `LICENSE`.
-
-## Product website
-
-The React + TypeScript website is in `src/`. It previews USD to naira and naira to USD using illustrative USDC/USDT rates; it does not execute payments. See [website setup and integration](docs/website.md).
-
-Run `npm install` and `npm run dev`. `npm run build` creates `dist/`. Vercel can deploy this repository using the included `vercel.json`.
+Apache-2.0. See [`LICENSE`](LICENSE).
