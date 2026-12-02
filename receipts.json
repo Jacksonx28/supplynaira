@@ -78,5 +78,39 @@
   "timestamp": "2026-12-01T15:03:10.704Z",
   "usdtPaid": null,
   "usdtQuoted": 1.399999
+ },
+ {
+  "benchmark": null,
+  "decision": "PAY",
+  "feeUSDT": null,
+  "floor": 1400,
+  "id": "SN-20261202-B89B71",
+  "invoice": {
+   "amountCNGN": "3000",
+   "amountCNGNBaseUnits": "3000000000"
+  },
+  "invoiceCNGN": 3000,
+  "paymentTx": "0x27a26e541c2beaa78fd2b573de1701c9293d7d1c1be8f9f379a0aefca8309eda",
+  "project": "SupplyNaira",
+  "quote": {
+   "takerPaysUSDT": "2.076892",
+   "effectiveRateCNGNPerUSDT": 1444.466057,
+   "floorRateCNGNPerUSDT": 1400
+  },
+  "rate": 1444.466057,
+  "reasons": [
+   "Effective rate 1444.47 cNGN/USDT meets floor 1400.00"
+  ],
+  "status": "PAID",
+  "supplier": "0x45Fe10b612fa17083acdeea80F9858796d473E99",
+  "supplierWallet": "0x45Fe10b612fa17083acdeea80F9858796d473E99",
+  "swapTx": "0x6c914a599ad9defae54162981d681c99a5f1423beeaf173d2327779a4383792b",
+  "timestamp": "2026-12-02T13:53:48.353Z",
+  "transactions": {
+   "conversionTx": "0x6c914a599ad9defae54162981d681c99a5f1423beeaf173d2327779a4383792b",
+   "paymentTx": "0x27a26e541c2beaa78fd2b573de1701c9293d7d1c1be8f9f379a0aefca8309eda"
+  },
+  "usdtPaid": 2.076892,
+  "usdtQuoted": 2.076892
  }
 ]
