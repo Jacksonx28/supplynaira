@@ -13,7 +13,7 @@ export type PaymentInstruction = {
   invoiceCNGN: number;
   floor: number;
   quote: LiveQuote;
-  status: 'awaiting-agreement' | 'agreed' | 'funded';
+  status: 'awaiting-agreement' | 'agreed' | 'funded' | 'cancelled';
 };
 
 /** The fields carried in a supplier share link. */
@@ -187,7 +187,7 @@ export function makeInstructionId(): string {
   return `PAY-${suffix}`;
 }
 
-const STATUSES: ReadonlyArray<PaymentInstruction['status']> = ['awaiting-agreement', 'agreed', 'funded'];
+const STATUSES: ReadonlyArray<PaymentInstruction['status']> = ['awaiting-agreement', 'agreed', 'funded', 'cancelled'];
 
 function readInstruction(value: unknown): PaymentInstruction | null {
   if (!record(value) || typeof value.id !== 'string' || !value.id || value.id.length > 128 || !isoDate(value.createdAt) ||

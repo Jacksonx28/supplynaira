@@ -20,6 +20,7 @@ const ORDER_STATUS_LABELS: Record<PaymentInstruction['status'], string> = {
   'awaiting-agreement': 'Awaiting agreement',
   'agreed': 'Agreed, ready to fund',
   'funded': 'Funded',
+  'cancelled': 'Cancelled',
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -112,6 +113,7 @@ export default function PaymentPage({ onNavigate }: Props) {
   const requestController = useRef<AbortController | null>(null);
   const mounted = useRef(true);
   const [resumable, setResumable] = useState<PaymentInstruction | null>(null);
+  const [cancelConfirmId, setCancelConfirmId] = useState<string | null>(null);
   const [offer, setOffer] = useState<CounterOffer | null>(null);
   const [showCounter, setShowCounter] = useState(false);
   const [counterLink, setCounterLink] = useState('');
@@ -250,6 +252,14 @@ export default function PaymentPage({ onNavigate }: Props) {
   function advanceToStep4() {
     setGateNonce(nonce => nonce + 1);
     setStep(4);
+  }
+
+  function cancelOrder(id: string) {
+    updateInstructionStatus(id, 'cancelled');
+    setCancelConfirmId(null);
+    const remaining = loadInstructions();
+    setOrders(remaining);
+    setResumable(remaining.find(item => item.status === 'awaiting-agreement' || item.status === 'agreed') ?? null);
   }
 
   function resumePayment() {
@@ -394,9 +404,10 @@ export default function PaymentPage({ onNavigate }: Props) {
 
   const shareUrl = instruction ? `${window.location.origin}/agree?d=${encodeSharePayload(instruction)}` : '';
 
-  const totalInvoices = orders.reduce((sum, order) => sum + order.invoiceCNGN, 0);
-  const agreedTotal = orders.filter(order => order.status === 'agreed').reduce((sum, order) => sum + order.quote.takerPaysUSDT, 0);
-  const fundedTotal = orders.filter(order => order.status === 'funded').reduce((sum, order) => sum + order.quote.takerPaysUSDT, 0);
+  const visibleOrders = orders.filter(order => order.status !== 'cancelled');
+  const totalInvoices = visibleOrders.reduce((sum, order) => sum + order.invoiceCNGN, 0);
+  const agreedTotal = visibleOrders.filter(order => order.status === 'agreed').reduce((sum, order) => sum + order.quote.takerPaysUSDT, 0);
+  const fundedTotal = visibleOrders.filter(order => order.status === 'funded').reduce((sum, order) => sum + order.quote.takerPaysUSDT, 0);
   const totalRows: Array<[string, ReactNode]> = [['Total invoices', `₦${formatAmount(totalInvoices)} cNGN`]];
   if (agreedTotal > 0) totalRows.push(['Agreed, ready to fund', `${formatAmount(agreedTotal, 6)} USDT`]);
   if (fundedTotal > 0) totalRows.push(['Funded', `${formatAmount(fundedTotal, 6)} USDT`]);
@@ -434,7 +445,7 @@ export default function PaymentPage({ onNavigate }: Props) {
       <StepIndicator step={step}/>
 
       {step === 1 && <>
-        {resumable && <div className="sp-inline-note"><Info size={17}/><span>You have a payment waiting: ₦{formatAmount(resumable.invoiceCNGN)} cNGN for {resumable.supplierName || 'your supplier'}, {resumable.status === 'agreed' ? 'already agreed' : 'waiting for agreement'}.</span><button type="button" className="sp-button-secondary" onClick={resumePayment}>Resume it</button></div>}
+        {resumable && <div className="sp-resume-banner" role="status"><span className="sp-resume-icon"><Info size={18}/></span><div className="sp-resume-copy"><strong>You have a payment waiting.</strong><span>₦{formatAmount(resumable.invoiceCNGN)} cNGN for {resumable.supplierName || 'your supplier'}, {resumable.status === 'agreed' ? 'already agreed' : 'waiting for agreement'}.</span></div><div className="sp-resume-actions">{cancelConfirmId === resumable.id ? <><span className="sp-resume-confirm-label">Cancel this order?</span><button type="button" className="sp-button sp-button-danger" onClick={() => cancelOrder(resumable.id)}>Yes, cancel it</button><button type="button" className="sp-button-secondary" onClick={() => setCancelConfirmId(null)}>Keep it</button></> : <><button type="button" className="sp-button" onClick={resumePayment}>Resume it</button><button type="button" className="sp-button-secondary" onClick={() => setCancelConfirmId(resumable.id)}>Cancel order</button></>}</div></div>}
         <section className="sp-page-grid">
           <form className="sp-panel" onSubmit={checkRate} noValidate aria-busy={pending}>
             <div className="sp-card-title"><span className="sp-pill">Step 1 of 4</span><h2>Check the rate first.</h2><p>The same live check as the calculator. Nothing is sent at this step.</p></div>
@@ -607,11 +618,11 @@ export default function PaymentPage({ onNavigate }: Props) {
       </section>}
     </>}
 
-    {orders.length > 0 && <section className="sp-panel sp-batch-panel" aria-labelledby="batch-heading">
-      <div className="sp-panel-heading"><div><p className="sp-eyebrow">YOUR ORDERS</p><h2 id="batch-heading">More than one supplier? Stack the orders.</h2></div><span className="sp-pill">{orders.length} {orders.length === 1 ? 'order' : 'orders'}</span></div>
+    {visibleOrders.length > 0 && <section className="sp-panel sp-batch-panel" aria-labelledby="batch-heading">
+      <div className="sp-panel-heading"><div><p className="sp-eyebrow">YOUR ORDERS</p><h2 id="batch-heading">More than one supplier? Stack the orders.</h2></div><span className="sp-pill">{visibleOrders.length} {visibleOrders.length === 1 ? 'order' : 'orders'}</span></div>
       <p>Create each order here and send each supplier their own agreement link. When orders are agreed, you can fund the combined total in one transfer to the agent wallet. Each supplier is still paid separately, at or above their own order's floor, with their own public receipt.</p>
       <div className="sp-batch-list">
-        {orders.map(order => <div className="sp-batch-row" key={order.id}>
+        {visibleOrders.map(order => <div className="sp-batch-row" key={order.id}>
           <span className="sp-batch-id">{order.id}</span>
           <span className="sp-batch-supplier">{order.supplierName || 'Supplier'}</span>
           <span className="sp-batch-meta">₦{formatAmount(order.invoiceCNGN)} cNGN</span>
@@ -619,6 +630,7 @@ export default function PaymentPage({ onNavigate }: Props) {
           <span className={`sp-pill ${order.status === 'awaiting-agreement' ? '' : 'sp-pill-success'}`}>{ORDER_STATUS_LABELS[order.status]}</span>
           <span className="sp-batch-amount">{formatAmount(order.quote.takerPaysUSDT, 6)} USDT</span>
           {order.status === 'awaiting-agreement' && <CopyButton text={`${window.location.origin}/agree?d=${encodeSharePayload(order)}`} label="Copy agreement link"/>}
+          {(order.status === 'awaiting-agreement' || order.status === 'agreed') && (cancelConfirmId === order.id ? <span className="sp-batch-cancel-confirm"><button type="button" className="sp-button sp-button-danger sp-batch-cancel" onClick={() => cancelOrder(order.id)}>Confirm cancel</button><button type="button" className="sp-button-secondary sp-batch-cancel" onClick={() => setCancelConfirmId(null)}>Keep</button></span> : <button type="button" className="sp-button-secondary sp-batch-cancel" onClick={() => setCancelConfirmId(order.id)}>Cancel</button>)}
         </div>)}
       </div>
       <StatRows rows={totalRows}/>
