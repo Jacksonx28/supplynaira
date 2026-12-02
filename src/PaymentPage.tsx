@@ -760,6 +760,7 @@ export function SupplierAgreePage({ onNavigate }: Props) {
         {walletError && <p className="sp-error">{walletError}</p>}
       </div>
       <div className="sp-inline-note"><Info size={17}/><span>When the payment runs, the rate is checked again. It only happens at or above the agreed floor of ₦{formatAmount(terms.acceptedFloor)} per USDT, so the amount you receive does not change.</span></div>
+      <div className="sp-inline-note"><Info size={17}/><span>Privacy, plainly: this payment is recorded on the public receipts board with your wallet shown masked, and the transfer itself is public on the Celo blockchain. If you would rather not use your main wallet, receive into a fresh one.</span></div>
 
       {agreedCode ? <div className="sp-result sp-pay-agreed">
         <span className="sp-pill sp-pill-success">Agreement recorded</span>
