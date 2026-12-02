@@ -59,6 +59,21 @@ export default function ProductApp() {
     first.current=false;
     return () => { mm.revert(); context.revert(); };
   },[path]);
+  useEffect(() => {
+    if (!stage.current) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const cards = stage.current.querySelectorAll('.sp-tool-card, .sp-guide-step, .sp-ledger-stats > div');
+    if (motion.matches || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) { gsap.fromTo(entry.target,{y:28,opacity:.35},{y:0,opacity:1,duration:.55,ease:'power2.out',clearProps:'transform,opacity'}); observer.unobserve(entry.target); }
+      });
+    },{threshold:.12});
+    cards.forEach(card => observer.observe(card));
+    const stop = () => { observer.disconnect(); gsap.killTweensOf(cards); gsap.set(cards,{clearProps:'transform,opacity'}); };
+    motion.addEventListener('change',stop);
+    return () => { stop(); motion.removeEventListener('change',stop); };
+  },[path]);
   const linkClick = (event:MouseEvent<HTMLAnchorElement>,next:string) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); navigate(next); } };
   return <div className={`sp-app ${path==='/'?'sp-is-home':''}`}>
     <a href="#main" className="sp-skip">Skip to content</a>

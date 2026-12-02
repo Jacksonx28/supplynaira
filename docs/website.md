@@ -145,3 +145,8 @@ The site holds no keys and needs no signing secret. Wallet signing happens in th
 ## Agent identity
 
 The Guide page identifies Celo, Textile FX, and the agent. It preserves the registered ERC-8004 agent ID **10201**, attribution tag `celo_c0228acc2fa8`, and [registration transaction](https://celoscan.io/tx/0x101e3ba7717c767cc04a09dccd845f487887e0af7768dc08693ec0dc5e11331d) from the existing project. Registration is identity evidence. The agent's role in the current product is orchestration: quotes, the floor rule, transaction building, reporting, and receipts. It does not take custody of user funds at any step.
+
+
+Wallet selection uses EIP-6963 to discover individual installed EVM wallets, with an EIP-1193 fallback for older wallet browsers. Account access starts only after a user chooses a provider. Rabby, MetaMask, Zerion and Coinbase brand assets are bundled from RainbowKit 2.2.11, with its MIT license in public/wallets. Mobile users can open the site in their wallet browser; a WalletConnect QR relay is not configured. Account/network changes clear the local session.
+
+Payment steps and homepage cards have short entrance animations, disabled with reduced motion. Responsive checks cover 320, 390, 768, 1024, 1440 and 1920 CSS pixels. Wallet discovery tests use mock providers; no real payment was submitted during verification.

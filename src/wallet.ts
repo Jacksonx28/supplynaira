@@ -140,8 +140,8 @@ async function ensureCeloChain(provider: EIP1193Provider): Promise<void> {
  * Connect the user's wallet and make sure it is on Celo. Returns a
  * session the rest of the flow uses for reads, signatures and sends.
  */
-export async function connectWallet(): Promise<WalletSession> {
-  const provider = await resolveWalletProvider();
+export async function connectWallet(selectedProvider?: EIP1193Provider): Promise<WalletSession> {
+  const provider = selectedProvider ?? await resolveWalletProvider();
   if (!provider) {
     throw new Error('No wallet was found in this browser. Open this page in a wallet browser, or install a wallet, then try again.');
   }

@@ -252,3 +252,12 @@
   .sp-batch-row .sp-batch-summary .sp-batch-supplier{font-size:15px}
   .sp-batch-row .sp-batch-details .sp-batch-amount{font-size:13px}
 }
+
+/* Payment and agreement surfaces share the same readable rhythm. */
+.sp-pay-page>.sp-page-heading h1{font-size:clamp(32px,4.5vw,58px);max-width:800px}.sp-pay-page .sp-pay-steps{padding:12px;background:#eaf1e1;border:1px solid #d6e2cb;border-radius:16px;margin-bottom:28px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.sp-pay-steps li{min-height:48px;justify-content:center;border-radius:10px}.sp-pay-steps li.is-current{background:#c3e5a4;color:#193820;box-shadow:0 3px 12px #183c1710}.sp-pay-page>.sp-panel{max-width:900px;margin-left:auto;margin-right:auto}.sp-pay-page .sp-panel,.sp-pay-page .sp-result{min-width:0}.sp-pay-page .sp-stat-list dd{overflow-wrap:anywhere}.sp-pay-page code,.sp-agree-page code{overflow-wrap:anywhere}.sp-pay-page .sp-input-text input{min-width:0;width:100%;font-size:16px}.sp-pay-actions{flex-wrap:wrap}.sp-pay-page .sp-page-grid{align-items:start}.sp-pay-page .sp-result{height:auto}.sp-pay-page .sp-pay-code{overflow-wrap:anywhere;letter-spacing:clamp(1px,1vw,5px)}
+[data-theme=dark] .sp-pay-page .sp-pay-steps{background:#172c1e;border-color:#3a5134}[data-theme=dark] .sp-pay-steps li.is-current{background:#345333;color:#e0f1ce}
+@media(min-width:701px) and (max-width:1000px){.sp-pay-page .sp-page-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.sp-pay-page .sp-pay-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px}.sp-pay-steps li{font-size:12px}.sp-pay-page>.sp-page-heading h1{letter-spacing:-1.5px}.sp-pay-page .sp-pay-actions>button{flex:1 1 180px}.sp-pay-page .sp-share-row{flex-wrap:wrap}.sp-pay-page .sp-share-row .sp-input-wrap{width:100%}.sp-wallet-banner p{line-height:1.65}}
+@media(max-width:360px){.sp-hero-copy h1{font-size:50px}.sp-headline-spark{font-size:34px;margin-left:12px}.sp-hero-actions{flex-wrap:wrap}.sp-nav-shell .sp-brand{font-size:21px}.sp-nav-shell .sp-brand img{width:32px;height:32px}.sp-wallet-banner-icon{width:38px;height:38px}}
+@media(prefers-reduced-motion:no-preference){.sp-pay-page>.sp-panel,.sp-pay-page .sp-page-grid,.sp-offer-panel{animation:sp-step-enter .32s ease-out}.sp-wallet-dialog[open]{animation:sp-step-enter .22s ease-out}}
+@keyframes sp-step-enter{from{opacity:.5;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}

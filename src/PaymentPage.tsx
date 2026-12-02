@@ -17,6 +17,7 @@ import {
   P2pConvertedNotSent, type P2pProgress, type P2pReceiptDraft, type P2pResult,
 } from './p2pExecute';
 import LogoSpinner from './LogoSpinner';
+import { useWalletPicker } from './WalletPicker';
 
 type Props = { onNavigate: (path: string) => void };
 type CheckedRate = { quote: LiveQuote; floor: number };
@@ -140,7 +141,17 @@ function CounterPanel({ invoiceCNGN, baseRate, baseCost, actionLabel, disabled, 
 }
 
 export default function PaymentPage({ onNavigate }: Props) {
+  const {pickWallet,picker,walletName}=useWalletPicker();
   const [step, setStep] = useState(1);
+  const previousStep = useRef(1);
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    const heading = document.querySelector<HTMLElement>('.sp-pay-page .sp-pay-steps');
+    heading?.setAttribute('tabindex','-1');
+    heading?.focus({preventScroll:true});
+    heading?.scrollIntoView({block:'start',behavior:'auto'});
+  },[step]);
   const [invoice, setInvoice] = useState('');
   const [floor, setFloor] = useState('');
   const [attempted, setAttempted] = useState(false);
@@ -424,11 +435,21 @@ export default function PaymentPage({ onNavigate }: Props) {
     setInstruction(current => (current && current.id === updated.id ? updated : current));
   }
 
+  useEffect(() => {
+    if (!session) return;
+    const provider = session.provider as typeof session.provider & {on?: (event:string,fn:()=>void)=>void;removeListener?: (event:string,fn:()=>void)=>void};
+    const changed = () => { setSession(null); setBalances(null); setConnectError('Your wallet account or network changed. Connect again to check the current details.'); };
+    provider.on?.('accountsChanged',changed); provider.on?.('chainChanged',changed); provider.on?.('disconnect',changed);
+    return () => { provider.removeListener?.('accountsChanged',changed); provider.removeListener?.('chainChanged',changed); provider.removeListener?.('disconnect',changed); };
+  },[session]);
+
   async function connect(): Promise<WalletSession | null> {
     setConnecting(true);
     setConnectError('');
     try {
-      const next = await connectWallet();
+      const provider = await pickWallet();
+      if (!provider) return null;
+      const next = await connectWallet(provider);
       setSession(next);
       setBalances(await readBalances(next));
       return next;
@@ -552,6 +573,7 @@ export default function PaymentPage({ onNavigate }: Props) {
   const activeRun = instruction ? runs[instruction.id] : undefined;
 
   return <div className="sp-pay-page">
+    {picker}
     <header className="sp-page-heading">
       <div>
       <p className="sp-eyebrow">PAY A SUPPLIER</p>
@@ -560,6 +582,8 @@ export default function PaymentPage({ onNavigate }: Props) {
       </div>
     </header>
 
+    <div className="sp-wallet-banner"><div className="sp-wallet-banner-icon"><ShieldCheck size={24}/></div><div><strong>{session ? `${walletName || 'Wallet'} connected` : 'Your money stays in your wallet.'}</strong><p>{session ? maskAddress(session.address) + ' · Celo' : 'Check a rate first, or connect now. You decide when to send.'}</p></div><button className="sp-button-secondary" disabled={connecting || Object.values(runs).some(run=>run.running)} onClick={()=>{if(session){setSession(null);setBalances(null);}else void connect();}}>{connecting?'Choose or approve in your wallet…':session?'Disconnect':'Connect wallet'}</button></div>
+    {connectError && <p className="sp-error" role="alert">{connectError}</p>}
     {offer ? <section className="sp-panel sp-offer-panel" aria-labelledby="offer-heading">
       <span className="sp-pill">Counter-offer from your supplier</span>
       <h2 id="offer-heading">Your supplier countered at ₦{formatAmount(offer.proposedRate)}.</h2>
@@ -616,7 +640,7 @@ export default function PaymentPage({ onNavigate }: Props) {
               <StatRows rows={[
                 ['Exact invoice output', `${formatAmount(checked.quote.buyAmountCNGN)} cNGN`],
                 ['Quoted fee', checked.quote.feeUSDT === null ? 'Not provided' : `${formatAmount(checked.quote.feeUSDT, 6)} USDT`],
-                ['Effective rate', `${formatAmount(checked.quote.effectiveRate)} cNGN / USDT`],
+                ['Effective rate', `${formatAmount(checked.quote.effectiveRate, 6)} cNGN / USDT`],
                 ['Your minimum', `${formatAmount(checked.floor)} cNGN / USDT`],
               ]}/>
               {stale && <p className="sp-helper">This check is over a minute old. Refresh the rate before you continue.</p>}
