@@ -2,3 +2,13 @@
 [data-theme=dark] .sp-ledger-stats{background:#17271f;border-color:#344b38}[data-theme=dark] .sp-ledger-stats>div+div,[data-theme=dark] .sp-public-reasons{border-color:#344b38}[data-theme=dark] .sp-ledger-stats dt,[data-theme=dark] .sp-ledger-benchmark,[data-theme=dark] .sp-public-reasons ul{color:#afbea2}[data-theme=dark] .sp-chain-link{color:#b8da92}
 @media(max-width:900px){.sp-ledger-stats>div{padding:0 18px}.sp-ledger-stats dd{font-size:25px}.sp-public-ledger>.sp-status-line{flex-wrap:wrap}.sp-public-ledger>.sp-status-line .sp-button-secondary{margin-left:27px}.sp-public-detail-card>.sp-panel-heading{align-items:flex-start;flex-direction:column;gap:19px}.sp-public-row .sp-receipt-rate>p{overflow-wrap:anywhere}}
 @media(max-width:700px){.sp-ledger-stats{grid-template-columns:1fr 1fr;padding:0}.sp-ledger-stats>div{padding:20px}.sp-ledger-stats>div+div{border-left:0}.sp-ledger-stats>div:nth-child(even){border-left:1px solid #e2e9d9}.sp-ledger-stats>div:nth-child(n+3){border-top:1px solid #e2e9d9}.sp-ledger-stats dt{font-size:11px}.sp-ledger-stats dd{font-size:26px}.sp-public-ledger .sp-receipts-toolbar .sp-tabs{width:100%}.sp-public-ledger .sp-receipts-toolbar .sp-tabs button{flex:1;padding:10px 7px;font-size:11px}.sp-public-row .sp-receipt-summary h3{font-size:20px}.sp-public-detail-list>div{flex-direction:column;gap:7px}.sp-public-detail-list dt{max-width:none;font-size:12px}.sp-public-detail-list dd{max-width:100%;text-align:left;font-size:14px}.sp-public-detail-list code{font-size:12px}.sp-public-detail .sp-panel-heading h2{font-size:26px}.sp-ledger-export{width:100%}.sp-ledger-export button{flex:1}.sp-public-reasons ul{font-size:14px}.sp-public-ledger>.sp-status-line p{flex-basis:calc(100% - 35px)}[data-theme=dark] .sp-ledger-stats>div{border-color:#344b38}}
+
+/* ===== Responsive polish pass (submission) ===== */
+@media(max-width:370px){
+  .sp-ledger-stats>div{padding:16px}
+  .sp-ledger-stats dd{font-size:23px}
+  .sp-ledger-export button{font-size:11px;padding:10px 8px}
+  .sp-public-ledger>.sp-status-line .sp-button-secondary{margin-left:0}
+}
+/* ===== End responsive polish pass ===== */
+

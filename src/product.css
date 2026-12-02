@@ -152,3 +152,70 @@
 .sp-batch-cancel{padding:8px 13px;font-size:12px}
 .sp-batch-cancel-confirm{display:inline-flex;gap:7px;align-items:center}
 @media(max-width:700px){.sp-resume-banner{flex-direction:column;align-items:stretch}.sp-resume-actions{flex-direction:column;align-items:stretch}.sp-resume-actions .sp-button,.sp-resume-actions .sp-button-secondary{width:100%;justify-content:center}.sp-resume-confirm-label{text-align:center}}
+
+/* ===== Responsive polish pass (submission) =====
+   Narrow-screen fixes gathered from a phone, tablet and desktop audit.
+   Desktop rules above are untouched; everything here is either a
+   small-screen override or a fix for something broken at any width. */
+
+/* The share link is a text input: 13px triggers automatic zoom on
+   iOS when focused, on phones and tablets alike. 16px stops it. */
+.sp-share-row .sp-input-wrap input{font-size:16px}
+.sp-tabs{max-width:100%}
+.sp-batch-id,.sp-batch-supplier{overflow-wrap:anywhere}
+
+@media(max-width:900px){
+  .sp-panel-heading{flex-wrap:wrap}
+  .sp-resume-banner{flex-wrap:wrap}
+  .sp-resume-copy{flex:1 1 230px}
+  .sp-resume-actions{margin-left:auto}
+  /* Batch orders: one tidy card per order instead of a flex row
+     that wraps unevenly, dropping the amount and Cancel onto a
+     ragged second line (Jackson's PAY-B35192 screenshots). */
+  .sp-batch-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:3px;align-items:center;padding:12px 0}
+  .sp-batch-row .sp-batch-id{grid-column:1;grid-row:1;font-size:13px}
+  .sp-batch-row .sp-pill{grid-column:2;grid-row:1;justify-self:end;margin:0}
+  .sp-batch-row .sp-batch-supplier{grid-column:1;grid-row:2;font-size:14px}
+  .sp-batch-row .sp-batch-meta:nth-of-type(3){grid-column:2;grid-row:2;justify-self:end;font-weight:600;color:inherit}
+  .sp-batch-row .sp-batch-meta:nth-of-type(4){grid-column:1;grid-row:3;font-size:12px}
+  .sp-batch-row .sp-batch-amount{grid-column:2;grid-row:3;justify-self:end;margin-left:0;font-size:13px}
+  .sp-batch-row>.sp-copy-wrap,.sp-batch-row>.sp-batch-cancel,.sp-batch-row>.sp-batch-cancel-confirm{grid-column:1/-1;grid-row:4;justify-self:start;margin-top:4px}
+  .sp-batch-cancel-confirm{flex-wrap:wrap}
+}
+
+@media(max-width:700px){
+  /* Known issue: step pills wrapped 3 plus 1. A 2 by 2 grid keeps
+     all four steps equal and centred. */
+  .sp-pay-steps{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .sp-pay-steps li{justify-content:center;text-align:center;min-width:0}
+  /* Search is a text input too: 16px stops iOS focus zoom. */
+  .sp-search-field input{font-size:16px}
+  /* Saved checks and receipts toolbars: tab bar takes the full
+     width and shares it evenly instead of squeezing or wrapping. */
+  .sp-receipts-toolbar .sp-tabs{display:flex;width:100%}
+  .sp-receipts-toolbar .sp-tabs button{flex:1 1 0;min-width:0;padding:10px 6px;font-size:11px}
+  .sp-result-actions>.sp-button,.sp-result-actions>.sp-button-secondary{flex:1 1 150px;justify-content:center}
+  .sp-guide-cta>.sp-button{width:100%;justify-content:center}
+  /* Batch panel: tighten the whole vertical rhythm so one order
+     no longer fills a phone screen. */
+  .sp-batch-panel{padding:20px 18px}
+  .sp-batch-panel .sp-panel-heading{margin-bottom:10px}
+  .sp-batch-panel .sp-panel-heading h2{font-size:20px}
+  .sp-batch-panel>p{font-size:13px;line-height:1.6}
+  .sp-batch-panel .sp-stat-list{margin:10px 0 0;font-size:12px}
+  .sp-batch-panel .sp-stat-list>div{padding:7px 0}
+  .sp-batch-panel .sp-pay-actions{flex-direction:row;margin-top:12px}
+  .sp-batch-panel .sp-pay-actions .sp-button,.sp-batch-panel .sp-pay-actions .sp-button-secondary,.sp-batch-panel .sp-pay-actions .sp-copy-wrap,.sp-batch-panel .sp-pay-actions .sp-copy-wrap .sp-button-secondary{flex:1;width:auto;justify-content:center}
+  .sp-batch-row .sp-copy-wrap .sp-button-secondary,.sp-batch-row .sp-batch-cancel{padding:8px 12px;font-size:12px}
+}
+
+@media(max-width:370px){
+  .sp-pay-steps li{font-size:11px;padding:5px 4px}
+  .sp-pay-step-num{width:18px;height:18px;font-size:10px}
+  .sp-receipts-toolbar .sp-tabs button{font-size:10px;padding:9px 4px}
+  .sp-batch-row .sp-batch-supplier{font-size:13px}
+  .sp-batch-row .sp-batch-meta:nth-of-type(3),.sp-batch-row .sp-batch-amount{font-size:12px}
+  .sp-batch-panel{padding:18px 15px}
+}
+/* ===== End responsive polish pass ===== */
+
