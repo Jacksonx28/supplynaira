@@ -63,3 +63,61 @@
 [data-theme=dark] .sp-footer-top,[data-theme=dark] .sp-footer-bottom{border-color:#2a402b}
 @media(max-width:1100px){.sp-desktop-nav,.sp-nav-cta{display:none}.sp-mobile-toggle{display:block}.sp-theme-toggle{margin-left:auto}.sp-nav-shell>a{margin-right:auto}}
 @media(max-width:700px){.sp-live-rate{font-size:11px;gap:8px;width:100%;margin-top:8px}.sp-live-rate small{font-size:9px}.sp-home-proof{padding-top:45px}.sp-home-proof h2{font-size:32px}.sp-footer-bottom>span:last-child{text-align:left;max-width:220px}.sp-theme-toggle{width:37px;height:37px}.sp-nav-shell{gap:11px}}
+
+/* ===== Payment flow (Pay a supplier + supplier agreement) ===== */
+.sp-logo-spinner{display:inline-block;flex-shrink:0;background-image:url('/mark-light.png');background-size:contain;background-repeat:no-repeat;background-position:center;border-radius:22%;animation:sp-spin 1.15s linear infinite}
+[data-theme=dark] .sp-logo-spinner{background-image:url('/mark-dark.png')}
+@media(prefers-reduced-motion:reduce){.sp-logo-spinner{animation-duration:4.5s}}
+.sp-pay-steps{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:26px 0 6px;padding:0}
+.sp-pay-steps li{display:flex;align-items:center;gap:8px;padding:8px 15px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px;font-weight:600;background:transparent}
+.sp-pay-steps li.is-current{background:var(--forest);border-color:var(--forest);color:#f2f7ec}
+.sp-pay-steps li.is-done{color:inherit}
+.sp-pay-step-num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#e7efe0;color:#335139;font-size:12px;font-weight:700;flex-shrink:0}
+.sp-pay-steps li.is-current .sp-pay-step-num{background:#34ce7b;color:#0b2a18}
+[data-theme=dark] .sp-pay-step-num{background:#2b442b;color:#cfe3ba}
+[data-theme=dark] .sp-pay-steps li.is-current{background:#23402c;border-color:#3a5c38}
+.sp-pay-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.sp-pay-list{margin:18px 0 4px;padding-left:22px;font-size:14px;line-height:1.75;color:#cfe3ba}
+.sp-pay-list li{margin-top:6px}
+.sp-pay-success{color:#2f9e5f;margin-bottom:10px}
+.sp-pay-agreed{margin-top:22px}
+.sp-pay-code{font-family:'Manrope',sans-serif;font-size:44px;font-weight:800;letter-spacing:10px;line-height:1.2;text-align:center;padding:20px 12px;margin:18px 0;border:1px dashed #7ba05b;border-radius:12px;background:#f4f9ec;color:#1d4423;overflow-wrap:anywhere}
+.sp-result .sp-pay-code{background:#ffffff10;border-color:#7ba05b;color:#eef8df}
+[data-theme=dark] .sp-pay-code{background:#12251a;color:#e8f3df}
+[data-theme=dark] .sp-dialog .sp-pay-code{background:#ffffff10;color:#eef8df}
+.sp-share-row{display:flex;gap:10px;align-items:center}
+.sp-share-row .sp-input-wrap{flex:1}
+.sp-share-row .sp-input-wrap input{font-size:13px}
+.sp-input-wrap.sp-input-text input{font-size:16px;font-family:'DM Sans',sans-serif;letter-spacing:0;font-weight:500}
+.sp-input-wrap.sp-code-wrap input{letter-spacing:8px;text-transform:uppercase}
+.sp-copy-wrap{display:inline-flex;flex-direction:column;gap:8px;align-items:flex-start}
+.sp-offer-panel{border:1px solid var(--line);border-radius:14px;padding:24px;background:#fbfdf8;margin-top:22px}
+.sp-offer-panel h3{font-size:19px;margin-bottom:8px}
+[data-theme=dark] .sp-offer-panel{background:#14261a}
+.sp-slider-row{display:flex;gap:18px;align-items:center;margin-top:20px}
+.sp-slider-row input[type=range]{flex:1;min-width:0;height:32px;accent-color:#2f9e5f;cursor:pointer}
+.sp-slider-rate{width:190px;flex-shrink:0}
+.sp-slider-rate input{font-size:19px}
+@media(max-width:700px){
+  .sp-pay-steps{gap:6px;margin-top:20px}
+  .sp-pay-steps li{padding:6px 10px;font-size:12px}
+  .sp-pay-step-num{width:19px;height:19px;font-size:11px}
+  .sp-share-row{flex-direction:column;align-items:stretch}
+  .sp-share-row .sp-input-wrap input{font-size:16px}
+  .sp-share-row .sp-copy-wrap,.sp-share-row .sp-copy-wrap .sp-button-secondary{width:100%}
+  .sp-share-row .sp-copy-wrap .sp-button-secondary{justify-content:center}
+  .sp-slider-row{flex-direction:column;align-items:stretch;gap:8px}
+  .sp-slider-row input[type=range]{width:100%;height:44px}
+  .sp-slider-rate{width:100%}
+  .sp-pay-actions{flex-direction:column}
+  .sp-pay-actions .sp-button,.sp-pay-actions .sp-button-secondary{width:100%;justify-content:center}
+  .sp-pay-code{font-size:32px;letter-spacing:6px;padding:16px 8px}
+  .sp-offer-panel{padding:19px}
+  .sp-dialog-actions{flex-direction:column}
+  .sp-dialog-actions .sp-button,.sp-dialog-actions .sp-button-secondary,.sp-dialog-actions .sp-copy-wrap,.sp-dialog-actions .sp-copy-wrap .sp-button-secondary{width:100%;justify-content:center}
+}
+@media(max-width:370px){
+  .sp-pay-code{font-size:27px;letter-spacing:4px}
+  .sp-pay-steps li{font-size:11px;padding:5px 8px}
+}
+/* ===== End payment flow ===== */

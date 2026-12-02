@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import { gsap } from 'gsap';
 import { ArrowDownUp, Calculator, Check, CheckCheck, ChevronDown, CircleHelp, ClipboardList, Menu, Package, ReceiptText, ShieldCheck, Sparkles, Sun, Moon, X } from 'lucide-react';
 import CalculatorPage from './CalculatorPage';
+import PaymentPage, { SupplierAgreePage } from './PaymentPage';
 import ReceiptsPage from './ReceiptsPage';
 import GuidePage from './GuidePage';
 import LiveRate from './LiveRate';
@@ -9,7 +10,7 @@ import { LedgerSummary, PublicReceiptsBoard, ReceiptDetail, usePublicLedger } fr
 import type { PublicLedgerState } from './publicLedger';
 import './product.css';
 
-const routes = [ {path:'/',label:'Home'}, {path:'/calculator',label:'Calculator'}, {path:'/receipts',label:'Receipts'}, {path:'/saved-checks',label:'Saved checks'}, {path:'/how-it-works',label:'How it works'} ];
+const routes = [ {path:'/',label:'Home'}, {path:'/calculator',label:'Calculator'}, {path:'/pay',label:'Pay a supplier'}, {path:'/receipts',label:'Receipts'}, {path:'/saved-checks',label:'Saved checks'}, {path:'/how-it-works',label:'How it works'} ];
 const getPath = () => { const page = window.location.pathname.replace(/\/$/, '') || '/'; return (page === '/index.html' ? '/' : page) + window.location.search; };
 export function ProductBrand() { return <span className="sp-brand"><img src="/mark-dark.png" width="40" height="40" alt=""/><span>Supply<span>Naira</span><b>.</b></span></span>; }
 
@@ -43,7 +44,7 @@ export default function ProductApp() {
     window.addEventListener('keydown',escape); return () => window.removeEventListener('keydown',escape);
   },[menu]);
   useLayoutEffect(() => {
-    const titles:Record<string,string> = {'/':'Your rate. Your rules.','/calculator':'USD to naira calculator','/receipts':'Public receipts','/saved-checks':'Your saved checks','/receipt':'Receipt details','/how-it-works':'How it works'};
+    const titles:Record<string,string> = {'/':'Your rate. Your rules.','/calculator':'USD to naira calculator','/pay':'Pay a supplier','/agree':'Review a payment','/receipts':'Public receipts','/saved-checks':'Your saved checks','/receipt':'Receipt details','/how-it-works':'How it works'};
     document.title = `SupplyNaira | ${titles[path.split('?')[0]] || 'Page not found'}`;
     const mm = gsap.matchMedia();
     const context = gsap.context(() => {
@@ -63,9 +64,9 @@ export default function ProductApp() {
     <a href="#main" className="sp-skip">Skip to content</a>
     <header className="sp-header"><div className="sp-shell sp-nav-shell"><a href="/" onClick={e=>linkClick(e,'/')} aria-label="SupplyNaira home"><ProductBrand/></a><nav className="sp-desktop-nav" aria-label="Main navigation">{routes.map(route=><a key={route.path} href={route.path} onClick={e=>linkClick(e,route.path)} aria-current={route.path===path?'page':undefined}>{route.label}</a>)}</nav><button className="sp-button sp-nav-cta" onClick={()=>navigate('/calculator')}><Calculator size={16}/> Check my rate</button><button className="sp-theme-toggle" aria-label={`Switch to ${theme==='dark'?'light':'dark'} mode`} onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={19}/>:<Moon size={19}/>}</button><button className="sp-mobile-toggle" aria-label={menu?'Close navigation':'Open navigation'} aria-expanded={menu} aria-controls="mobile-navigation" onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div>{menu&&<nav id="mobile-navigation" className="sp-mobile-nav" aria-label="Mobile navigation">{routes.map(route=><a key={route.path} href={route.path} onClick={e=>linkClick(e,route.path)} aria-current={route.path===path?'page':undefined}>{route.label}</a>)}</nav>}</header>
     <main id="main" className="sp-route-stage" ref={stage} tabIndex={-1}>
-      {path==='/'?<HomePage onNavigate={navigate} ledger={ledger}/>:<div className="sp-shell sp-interior">{path==='/calculator'?<CalculatorPage onNavigate={navigate} onSaved={()=>setRevision(v=>v+1)}/>:path==='/receipts'?<PublicReceiptsBoard onNavigate={navigate} ledger={ledger}/>:path==='/saved-checks'?<ReceiptsPage onNavigate={navigate} revision={revision}/>:path.split('?')[0]==='/receipt'?<ReceiptDetail key={path} id={new URLSearchParams(path.split('?')[1]).get('id')} onNavigate={navigate} ledger={ledger}/>:path==='/how-it-works'?<GuidePage onNavigate={navigate}/>:<div className="sp-empty-state"><CircleHelp size={40}/><h1>That page took a wrong turn.</h1><p>Let’s get your money maths back on track.</p><button className="sp-button" onClick={()=>navigate('/')}>Back to home</button></div>}</div>}
+      {path==='/'?<HomePage onNavigate={navigate} ledger={ledger}/>:<div className="sp-shell sp-interior">{path==='/calculator'?<CalculatorPage onNavigate={navigate} onSaved={()=>setRevision(v=>v+1)}/>:path==='/receipts'?<PublicReceiptsBoard onNavigate={navigate} ledger={ledger}/>:path==='/saved-checks'?<ReceiptsPage onNavigate={navigate} revision={revision}/>:path.split('?')[0]==='/receipt'?<ReceiptDetail key={path} id={new URLSearchParams(path.split('?')[1]).get('id')} onNavigate={navigate} ledger={ledger}/>:path==='/how-it-works'?<GuidePage onNavigate={navigate}/>:path.split('?')[0]==='/pay'?<PaymentPage onNavigate={navigate}/>:path.split('?')[0]==='/agree'?<SupplierAgreePage key={path} onNavigate={navigate}/>:<div className="sp-empty-state"><CircleHelp size={40}/><h1>That page took a wrong turn.</h1><p>Let’s get your money maths back on track.</p><button className="sp-button" onClick={()=>navigate('/')}>Back to home</button></div>}</div>}
     </main>
-    <footer className="sp-footer"><div className="sp-shell"><div className="sp-footer-top"><div><a href="/" onClick={e=>linkClick(e,'/')} aria-label="SupplyNaira home"><ProductBrand/></a><p>A little more clarity. A lot more possibility.</p></div><div className="sp-footer-links"><a href="/calculator" onClick={e=>linkClick(e,'/calculator')}>Calculator</a><a href="/receipts" onClick={e=>linkClick(e,'/receipts')}>Receipts</a><a href="/saved-checks" onClick={e=>linkClick(e,'/saved-checks')}>Saved checks</a><a href="/how-it-works" onClick={e=>linkClick(e,'/how-it-works')}>How it works</a><a href="https://github.com/Jacksonx28/supplynaira" target="_blank" rel="noreferrer">GitHub</a></div></div><div className="sp-footer-bottom"><span>© {new Date().getFullYear()} SupplyNaira</span><span>Made for Nigerian ambition.</span><span>This website previews quotes. The ledger records agent activity.</span></div></div></footer>
+    <footer className="sp-footer"><div className="sp-shell"><div className="sp-footer-top"><div><a href="/" onClick={e=>linkClick(e,'/')} aria-label="SupplyNaira home"><ProductBrand/></a><p>A little more clarity. A lot more possibility.</p></div><div className="sp-footer-links"><a href="/calculator" onClick={e=>linkClick(e,'/calculator')}>Calculator</a><a href="/pay" onClick={e=>linkClick(e,'/pay')}>Pay a supplier</a><a href="/receipts" onClick={e=>linkClick(e,'/receipts')}>Receipts</a><a href="/saved-checks" onClick={e=>linkClick(e,'/saved-checks')}>Saved checks</a><a href="/how-it-works" onClick={e=>linkClick(e,'/how-it-works')}>How it works</a><a href="https://github.com/Jacksonx28/supplynaira" target="_blank" rel="noreferrer">GitHub</a></div></div><div className="sp-footer-bottom"><span>© {new Date().getFullYear()} SupplyNaira</span><span>Made for Nigerian ambition.</span><span>This website previews quotes. The ledger records agent activity.</span></div></div></footer>
   </div>;
 }
 

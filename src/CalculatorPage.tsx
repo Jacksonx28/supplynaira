@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowDownUp, ArrowLeftRight, Check, CheckCircle2, Clock3, Info, LoaderCircle, ReceiptText, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowDownUp, ArrowLeftRight, Check, CheckCircle2, Clock3, Info, ReceiptText, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import { calculateQuote, getAmountError, type Asset, type Direction } from './quote';
 import { assessQuote, fetchLiveQuote, getQuoteAgeMs, makeCheck, parseFloor, parseInvoice, saveCheck, type LiveQuote } from './liveQuote';
+import LogoSpinner from './LogoSpinner';
 
 type CalculatorPageProps = {
   onNavigate: (path: string) => void;
@@ -146,6 +147,14 @@ export default function CalculatorPage({ onNavigate, onSaved }: CalculatorPagePr
     onSaved();
   }
 
+  function continueToPayment() {
+    if (!checked) return;
+    try {
+      localStorage.setItem('supplynaira.pay-draft.v1', JSON.stringify({ invoice: String(checked.quote.buyAmountCNGN), floor: String(checked.floor) }));
+    } catch { /* Navigation still works; the pay page starts blank. */ }
+    onNavigate('/pay');
+  }
+
   function changeDirection(next: Direction) {
     if (next === direction) return;
     setDirection(next);
@@ -184,12 +193,12 @@ export default function CalculatorPage({ onNavigate, onSaved }: CalculatorPagePr
           {floorError && <p className="sp-error" id="floor-error">{floorError}</p>}
         </div>
         {requestError && <div className="sp-error" role="alert"><p>{requestError}</p><p>Your invoice details are still here. Try the rate check again.</p></div>}
-        <div className="sp-form-actions"><button type="submit" className="sp-button" disabled={pending}>{pending ? <><LoaderCircle size={18} className="sp-loading-icon"/>Checking your rate…</> : requestError ? <><RefreshCw size={17}/>Try again</> : 'Check my rate'}</button></div>
+        <div className="sp-form-actions"><button type="submit" className="sp-button" disabled={pending}>{pending ? <><LogoSpinner size={18}/>Checking your rate…</> : requestError ? <><RefreshCw size={17}/>Try again</> : 'Check my rate'}</button></div>
         <p className="sp-helper sp-helper-icon"><ShieldCheck size={16}/><span>No wallet connection. No payment is sent.</span></p>
       </form>
 
       <div className={`sp-result ${checked ? decision === 'meets-floor' ? 'sp-result-success' : 'sp-result-hold' : 'sp-empty-result'}`}>
-        {pending ? <><div className="sp-result-icon"><LoaderCircle size={27} className="sp-loading-icon"/></div><p className="sp-eyebrow">CHECKING THE NUMBERS</p><h2 role="status">Finding your current rate.</h2><p>We’re asking for the USDT needed to cover your cNGN invoice.</p><div className="sp-inline-note"><Info size={17}/><span>The result is a rate check. No funds will move.</span></div></> : checked ? <>
+        {pending ? <><LogoSpinner size={46}/><p className="sp-eyebrow">CHECKING THE NUMBERS</p><h2 role="status">Finding your current rate.</h2><p>We’re asking for the USDT needed to cover your cNGN invoice.</p><div className="sp-inline-note"><Info size={17}/><span>The result is a rate check. No funds will move.</span></div></> : checked ? <>
           <div className="sp-result-heading"><span className="sp-pill">{stale ? 'Refresh needed' : 'Current rate check'}</span><span className="sp-result-icon">{decision === 'meets-floor' ? <CheckCircle2 size={27}/> : <Info size={27}/>}</span></div>
           <h2 role="status">{decision === 'meets-floor' ? 'Your rate checks out' : 'Not at this rate'}</h2>
           <p>{decision === 'meets-floor' ? 'This quote meets your minimum rate.' : 'This quote falls below your minimum rate. You can refresh or adjust your plan.'}</p>
@@ -207,6 +216,7 @@ export default function CalculatorPage({ onNavigate, onSaved }: CalculatorPagePr
           {saveError && <p className="sp-error" role="alert">{saveError}</p>}
           <div className="sp-result-actions">
             <button type="button" className="sp-button" onClick={saveCurrentCheck} disabled={stale || saved}>{saved ? 'Check saved' : 'Save this check'}</button>
+            {decision === 'meets-floor' && !stale && <button type="button" className="sp-button" onClick={continueToPayment}>Continue to payment</button>}
             <button type="button" className="sp-button-secondary" onClick={() => void checkRate()}><RefreshCw size={16}/>Refresh rate</button>
           </div>
           {saved && <button type="button" className="sp-button-secondary" onClick={() => onNavigate('/saved-checks')}>View saved checks</button>}
