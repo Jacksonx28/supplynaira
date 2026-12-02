@@ -11,7 +11,7 @@ import './product.css';
 
 const routes = [ {path:'/',label:'Home'}, {path:'/calculator',label:'Calculator'}, {path:'/receipts',label:'Receipts'}, {path:'/saved-checks',label:'Saved checks'}, {path:'/how-it-works',label:'How it works'} ];
 const getPath = () => { const page = window.location.pathname.replace(/\/$/, '') || '/'; return (page === '/index.html' ? '/' : page) + window.location.search; };
-export function ProductBrand() { return <span className="sp-brand"><img src="/brand.png" width="40" height="40" alt=""/><span>Supply<span>Naira</span><b>.</b></span></span>; }
+export function ProductBrand() { return <span className="sp-brand"><img src="/mark-dark.png" width="40" height="40" alt=""/><span>Supply<span>Naira</span><b>.</b></span></span>; }
 
 export default function ProductApp() {
   const [path,setPath] = useState(getPath);
