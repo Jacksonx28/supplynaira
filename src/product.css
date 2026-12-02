@@ -219,3 +219,36 @@
 }
 /* ===== End responsive polish pass ===== */
 
+
+/* ===== Batch order cards: tap to expand (mobile) =====
+   Above 900px the summary and details wrappers use display:contents,
+   so the desktop flex row renders exactly as before and the toggle
+   stays hidden. On mobile each order becomes a card: a readable
+   summary, with the rest one tap away. Compactness comes from
+   collapsing, not from smaller type. */
+.sp-batch-summary,.sp-batch-details{display:contents}
+.sp-batch-toggle{display:none}
+@media(max-width:900px){
+  .sp-batch-row{display:block}
+  .sp-batch-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:4px;align-items:center}
+  .sp-batch-row .sp-batch-summary .sp-pill{font-size:12px}
+  .sp-batch-row .sp-batch-summary .sp-batch-supplier{font-size:16px}
+  .sp-batch-row .sp-batch-meta.sp-batch-invoice{font-size:15px}
+  .sp-batch-row .sp-batch-meta.sp-batch-floor{font-size:13px}
+  .sp-batch-row:not(.is-expanded) .sp-batch-floor{display:none}
+  .sp-batch-toggle{display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;grid-column:1/-1;justify-self:stretch;min-height:44px;padding:10px 2px;border:0;background:transparent;color:inherit;font-size:13px;font-weight:650;text-align:left}
+  .sp-batch-toggle svg{flex-shrink:0;transition:transform .2s}
+  .sp-batch-row.is-expanded .sp-batch-toggle svg{transform:rotate(180deg)}
+  .sp-batch-details{display:none}
+  .sp-batch-row.is-expanded .sp-batch-details{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:10px;padding-top:12px;border-top:1px dashed var(--line)}
+  .sp-batch-row .sp-batch-details .sp-batch-amount{font-size:14px;margin-left:0}
+}
+@media(max-width:700px){
+  .sp-batch-panel>p{font-size:14px;line-height:1.65}
+  .sp-batch-panel .sp-stat-list{font-size:13px}
+  .sp-batch-row .sp-batch-details .sp-button-secondary,.sp-batch-row .sp-batch-details .sp-batch-cancel{font-size:13px}
+}
+@media(max-width:370px){
+  .sp-batch-row .sp-batch-summary .sp-batch-supplier{font-size:15px}
+  .sp-batch-row .sp-batch-details .sp-batch-amount{font-size:13px}
+}

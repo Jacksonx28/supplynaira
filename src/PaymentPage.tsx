@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Check, CheckCircle2, Copy, Info, ShieldCheck, X } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, Copy, Info, ShieldCheck, X } from 'lucide-react';
 import { assessQuote, fetchLiveQuote, getQuoteAgeMs, parseFloor, parseInvoice, type LiveQuote } from './liveQuote';
 import {
   AGENT_WALLET, confirmationCode, decodeCounterOffer, decodeSharePayload, encodeCounterOffer, encodeSharePayload,
@@ -138,6 +138,7 @@ export default function PaymentPage({ onNavigate }: Props) {
   const [fundedOpen, setFundedOpen] = useState(false);
   const fundedDialog = useRef<HTMLDialogElement>(null);
   const [orders, setOrders] = useState<PaymentInstruction[]>(() => loadInstructions());
+  const [expandedOrders, setExpandedOrders] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     mounted.current = true;
@@ -412,6 +413,12 @@ export default function PaymentPage({ onNavigate }: Props) {
   const totalRows: Array<[string, ReactNode]> = [['Total invoices', `₦${formatAmount(totalInvoices)} cNGN`]];
   if (agreedTotal > 0) totalRows.push(['Agreed, ready to fund', `${formatAmount(agreedTotal, 6)} USDT`]);
   if (fundedTotal > 0) totalRows.push(['Funded', `${formatAmount(fundedTotal, 6)} USDT`]);
+  const newestOrderId = visibleOrders[0]?.id;
+  function isOrderExpanded(order: PaymentInstruction): boolean {
+    const chosen = expandedOrders[order.id];
+    if (chosen !== undefined) return chosen;
+    return order.status === 'agreed' || order.id === newestOrderId;
+  }
 
   return <div className="sp-pay-page">
     <header className="sp-page-heading">
@@ -624,16 +631,25 @@ export default function PaymentPage({ onNavigate }: Props) {
       <div className="sp-panel-heading"><div><p className="sp-eyebrow">YOUR ORDERS</p><h2 id="batch-heading">More than one supplier? Stack the orders.</h2></div><span className="sp-pill">{visibleOrders.length} {visibleOrders.length === 1 ? 'order' : 'orders'}</span></div>
       <p>Create each order here and send each supplier their own agreement link. When orders are agreed, you can fund the combined total in one transfer to the agent wallet. Each supplier is still paid separately, at or above their own order's floor, with their own public receipt.</p>
       <div className="sp-batch-list">
-        {visibleOrders.map(order => <div className="sp-batch-row" key={order.id}>
-          <span className="sp-batch-id">{order.id}</span>
-          <span className="sp-batch-supplier">{order.supplierName || 'Supplier'}</span>
-          <span className="sp-batch-meta">₦{formatAmount(order.invoiceCNGN)} cNGN</span>
-          <span className="sp-batch-meta">Floor ₦{formatAmount(order.floor)} per USDT</span>
-          <span className={`sp-pill ${order.status === 'awaiting-agreement' ? '' : 'sp-pill-success'}`}>{ORDER_STATUS_LABELS[order.status]}</span>
-          <span className="sp-batch-amount">{formatAmount(order.quote.takerPaysUSDT, 6)} USDT</span>
-          {order.status === 'awaiting-agreement' && <CopyButton text={`${window.location.origin}/agree?d=${encodeSharePayload(order)}`} label="Copy agreement link"/>}
-          {(order.status === 'awaiting-agreement' || order.status === 'agreed') && (cancelConfirmId === order.id ? <span className="sp-batch-cancel-confirm"><button type="button" className="sp-button sp-button-danger sp-batch-cancel" onClick={() => cancelOrder(order.id)}>Confirm cancel</button><button type="button" className="sp-button-secondary sp-batch-cancel" onClick={() => setCancelConfirmId(null)}>Keep</button></span> : <button type="button" className="sp-button-secondary sp-batch-cancel" onClick={() => setCancelConfirmId(order.id)}>Cancel</button>)}
-        </div>)}
+        {visibleOrders.map(order => {
+          const expanded = isOrderExpanded(order);
+          const detailsId = `batch-details-${order.id}`;
+          return <div className={`sp-batch-row${expanded ? ' is-expanded' : ''}`} key={order.id}>
+            <div className="sp-batch-summary">
+              <span className="sp-batch-id">{order.id}</span>
+              <span className="sp-batch-supplier">{order.supplierName || 'Supplier'}</span>
+              <span className="sp-batch-meta sp-batch-invoice">₦{formatAmount(order.invoiceCNGN)} cNGN</span>
+              <span className="sp-batch-meta sp-batch-floor">Floor ₦{formatAmount(order.floor)} per USDT</span>
+              <span className={`sp-pill ${order.status === 'awaiting-agreement' ? '' : 'sp-pill-success'}`}>{ORDER_STATUS_LABELS[order.status]}</span>
+              <button type="button" className="sp-batch-toggle" aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpandedOrders(prev => ({ ...prev, [order.id]: !expanded }))}>{expanded ? 'Hide' : 'Details'}<ChevronDown size={16} aria-hidden="true"/></button>
+            </div>
+            <div className="sp-batch-details" id={detailsId}>
+              <span className="sp-batch-amount">{formatAmount(order.quote.takerPaysUSDT, 6)} USDT</span>
+              {order.status === 'awaiting-agreement' && <CopyButton text={`${window.location.origin}/agree?d=${encodeSharePayload(order)}`} label="Copy agreement link"/>}
+              {(order.status === 'awaiting-agreement' || order.status === 'agreed') && (cancelConfirmId === order.id ? <span className="sp-batch-cancel-confirm"><button type="button" className="sp-button sp-button-danger sp-batch-cancel" onClick={() => cancelOrder(order.id)}>Confirm cancel</button><button type="button" className="sp-button-secondary sp-batch-cancel" onClick={() => setCancelConfirmId(null)}>Keep</button></span> : <button type="button" className="sp-button-secondary sp-batch-cancel" onClick={() => setCancelConfirmId(order.id)}>Cancel</button>)}
+            </div>
+          </div>;
+        })}
       </div>
       <StatRows rows={totalRows}/>
       {agreedTotal > 0 && <div className="sp-pay-actions"><CopyButton text={agreedTotal.toFixed(6)} label="Copy total to fund"/></div>}
