@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, CircleHelp, Copy, Download, ExternalLink, FileText, RefreshCw, Search } from 'lucide-react';
+import { CheckCircle2, CircleHelp, Copy, Download, ExternalLink, FileText, Landmark, RefreshCw, Search } from 'lucide-react';
 import { celoscanAddressUrl, celoscanTxUrl, getLedgerStats, getReceiptKind, usePublicLedger, type PublicLedgerState, type PublicReceipt, type ReceiptKind } from './publicLedger';
 import './publicLedger.css';
 
@@ -95,6 +95,16 @@ export function ReceiptDetail({ id, onNavigate, ledger }: NavigationProps & { id
       <div className="sp-public-reasons"><h3>Recorded reasons</h3>{receipt.reasons.length ? <ul>{receipt.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul> : <p className="sp-helper">No reasons were recorded.</p>}</div>
       {actionError && <p className="sp-error" role="alert">{actionError}</p>}<p className="sp-helper sp-ledger-action-status" role="status">{actionStatus}</p>
     </section>
+    {kind === 'paid' && <section className="sp-panel sp-cashout-guide" aria-labelledby="cashout-heading"><div className="sp-panel-heading"><div><p className="sp-eyebrow">AFTER THE PAYMENT</p><h2 id="cashout-heading">Turning cNGN into bank naira.</h2></div><Landmark size={22} aria-hidden="true"/></div>
+      <p>This payment arrived as cNGN, a naira stablecoin on Celo that tracks the naira one for one. SupplyNaira does not pay into bank accounts. The supplier cashes out in their own name on one of these platforms:</p>
+      <ul>
+        <li><strong>Busha.</strong> Lists cNGN with naira bank withdrawals, and holds SEC Approval-in-Principle in Nigeria. Deposit the cNGN, sell it for naira, then withdraw to a Nigerian bank account.</li>
+        <li><strong>Quidax.</strong> Lists cNGN for trading, with naira withdrawals to bank accounts, and holds SEC Approval-in-Principle in Nigeria.</li>
+        <li><strong>Gurasa.</strong> A swap service quoting cNGN to naira directly, paying out to any Nigerian bank account.</li>
+        <li><strong>Swap first, then sell.</strong> Swap cNGN to USDT on a Celo exchange such as Uniswap, then sell the USDT for naira on any major exchange and withdraw.</li>
+      </ul>
+      <p className="sp-helper">Before sending anything, finish the platform's identity verification and check that it shows the Celo network for the deposit. Sending on the wrong network can lose the money. Each platform sets its own fees and limits, shown before you confirm.</p>
+    </section>}
   </div>;
 }
 
