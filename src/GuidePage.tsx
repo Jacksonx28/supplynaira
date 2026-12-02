@@ -6,7 +6,7 @@ const STEPS = [
   { icon: <Gauge size={23}/>, title: 'Set your lowest acceptable rate.', body: 'Choose the minimum cNGN you want for each USDT. That number is your floor. Nothing in SupplyNaira moves below it, not the check and not the payment.' },
   { icon: <RefreshCw size={23}/>, title: 'Check the live rate.', body: 'SupplyNaira requests a fresh quote from Textile FX: the USDT cost, the effective rate, and any fee the quote provides. If the rate meets your floor, the check can become a payment.' },
   { icon: <Share2 size={23}/>, title: 'Share it with your supplier.', body: 'Turn the check into a payment and send your supplier the link. They see the exact cNGN they will receive and enter the wallet they want it in, in their own words, not typed from memory by you.' },
-  { icon: <ArrowLeftRight size={23}/>, title: 'Agree, or counter.', body: 'If the rate works, your supplier agrees and receives a confirmation code to send back to you. If it does not, they drag the counter-offer bar to a rate that works and return the link. No agreement, no payment: the funding address stays hidden.' },
+  { icon: <ArrowLeftRight size={23}/>, title: 'Agree, or counter.', body: 'If the rate works, your supplier agrees and receives a confirmation code to send back to you. If it does not, they drag the counter-offer bar to a rate that works and return the link. No agreement, no payment: nothing is signed and nothing moves until you both settle on the rate.' },
   { icon: <FileCheck2 size={23}/>, title: 'Pay from your wallet. Keep the receipt.', body: 'Enter the code, connect your own wallet, and confirm the payment there. The conversion runs at or above your floor and your supplier receives the exact invoice, straight from your wallet. Paid or refused, the outcome lands on the public receipts board.' },
 ];
 const GLOSSARY = [
@@ -14,7 +14,7 @@ const GLOSSARY = [
   ['cNGN', 'A digital asset designed to track Nigerian naira. The invoice amount here is in cNGN on Celo, not a Nigerian bank-account balance.'],
   ['Floor', 'Your minimum acceptable exchange rate, measured in cNGN per USDT. A higher floor asks for more cNGN for each USDT.'],
   ['Quote', 'A point-in-time estimate of the conversion. It can change or expire. Checking or saving one does not move funds.'],
-  ['Confirmation code', 'The short code your supplier receives when they agree to a payment. It is built from the payment details and their wallet, so entering it proves the agreement matches the payment you are about to fund.'],
+  ['Confirmation code', 'The short code your supplier receives when they agree to a payment. It is built from the payment details and their wallet, so entering it proves the agreement matches the payment you are about to make.'],
 ];
 
 export default function GuidePage({ onNavigate }: Props) {
