@@ -3,7 +3,8 @@ import { Check, CheckCircle2, Copy, Info, ShieldCheck, X } from 'lucide-react';
 import { assessQuote, fetchLiveQuote, getQuoteAgeMs, parseFloor, parseInvoice, type LiveQuote } from './liveQuote';
 import {
   AGENT_WALLET, confirmationCode, decodeCounterOffer, decodeSharePayload, encodeCounterOffer, encodeSharePayload,
-  isValidWalletAddress, loadInstructions, makeInstructionId, saveInstruction, updateInstructionStatus, usdtForRate,
+  formatGroupedInput, isValidWalletAddress, loadInstructions, makeInstructionId, saveInstruction, stripGrouping,
+  updateInstructionStatus, usdtForRate,
   type CounterOffer, type PaymentInstruction,
 } from './payment';
 import LogoSpinner from './LogoSpinner';
@@ -85,8 +86,8 @@ function CounterPanel({ invoiceCNGN, baseRate, baseCost, actionLabel, disabled, 
     <div className="sp-slider-row">
       <input type="range" min={min} max={max} step={0.01} value={sliderValue} aria-label="Proposed rate in cNGN per USDT"
         onChange={event => setRateText(String(Number(event.target.value)))}/>
-      <div className="sp-input-wrap sp-slider-rate"><input type="text" inputMode="decimal" value={rateText} aria-label="Proposed rate, type a number"
-        onChange={event => setRateText(event.target.value)}/><span className="sp-input-suffix">cNGN / USDT</span></div>
+      <div className="sp-input-wrap sp-slider-rate"><input type="text" inputMode="decimal" value={formatGroupedInput(rateText)} aria-label="Proposed rate, type a number"
+        onChange={event => setRateText(stripGrouping(event.target.value))}/><span className="sp-input-suffix">cNGN / USDT</span></div>
     </div>
     <StatRows rows={[
       ['Invoice (does not change)', `₦${formatAmount(invoiceCNGN)} cNGN`],
@@ -212,8 +213,8 @@ export default function PaymentPage({ onNavigate }: Props) {
     setValidationError('');
   }
 
-  function updateInvoice(value: string) { clearCheck(); setInvoice(value); }
-  function updateFloor(value: string) { clearCheck(); setFloor(value); }
+  function updateInvoice(value: string) { clearCheck(); setInvoice(stripGrouping(value)); }
+  function updateFloor(value: string) { clearCheck(); setFloor(stripGrouping(value)); }
 
   async function checkRate(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
@@ -452,13 +453,14 @@ export default function PaymentPage({ onNavigate }: Props) {
             {validationError && <p className="sp-error" role="alert">{validationError}</p>}
             <div className="sp-field">
               <label htmlFor="pay-invoice">Invoice amount</label>
-              <div className="sp-input-wrap"><input id="pay-invoice" name="invoice" type="text" inputMode="decimal" autoComplete="off" value={invoice} onChange={event => updateInvoice(event.target.value)} aria-invalid={!!invoiceError} aria-describedby={invoiceError ? 'pay-invoice-error pay-invoice-help' : 'pay-invoice-help'}/><span className="sp-input-suffix">cNGN</span></div>
+              <div className="sp-input-wrap"><input id="pay-invoice" name="invoice" type="text" inputMode="decimal" autoComplete="off" value={formatGroupedInput(invoice)} onChange={event => updateInvoice(event.target.value)} aria-invalid={!!invoiceError} aria-describedby={invoiceError ? 'pay-invoice-error pay-invoice-help' : 'pay-invoice-help'}/><span className="sp-input-suffix">cNGN</span></div>
+              {parsedInvoice && <p className="sp-helper" aria-live="polite">That’s ₦{parsedInvoice.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} cNGN</p>}
               <p className="sp-helper" id="pay-invoice-help">The exact amount your supplier should receive, in cNGN on Celo.</p>
               {invoiceError && <p className="sp-error" id="pay-invoice-error">{invoiceError}</p>}
             </div>
             <div className="sp-field">
               <label htmlFor="pay-floor">Your minimum rate</label>
-              <div className="sp-input-wrap"><input id="pay-floor" name="floor" type="text" inputMode="decimal" autoComplete="off" value={floor} onChange={event => updateFloor(event.target.value)} aria-invalid={!!floorError} aria-describedby={floorError ? 'pay-floor-error pay-floor-help' : 'pay-floor-help'}/><span className="sp-input-suffix">cNGN / USDT</span></div>
+              <div className="sp-input-wrap"><input id="pay-floor" name="floor" type="text" inputMode="decimal" autoComplete="off" value={formatGroupedInput(floor)} onChange={event => updateFloor(event.target.value)} aria-invalid={!!floorError} aria-describedby={floorError ? 'pay-floor-error pay-floor-help' : 'pay-floor-help'}/><span className="sp-input-suffix">cNGN / USDT</span></div>
               <p className="sp-helper" id="pay-floor-help">The least cNGN you want for 1 USDT. The agent will not pay below this rate.</p>
               {floorError && <p className="sp-error" id="pay-floor-error">{floorError}</p>}
             </div>

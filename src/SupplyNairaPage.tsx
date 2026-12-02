@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownUp, Check, ChevronDown, ChevronRight, CircleHelp, Copy, Globe2, Layers3, Menu, Minus, Plus, ShieldCheck, Wallet, X } from 'lucide-react';
 import { calculateQuote, getAmountError, type Asset, type Direction, type Quote } from './quote';
+import { formatGroupedInput, stripGrouping } from './payment';
 import './supplynaira.css';
 
 export type SupplyNairaProps = {
@@ -129,7 +130,7 @@ export default function SupplyNairaPage({ onContinue, privacyUrl, termsUrl, supp
               <form onSubmit={event => { event.preventDefault(); previewConversion(); }} noValidate>
                 <div className={`sn-currency-box ${error ? 'has-error' : ''}`}>
                   <label className="sn-field-label" htmlFor="send-amount">You send</label>
-                  <div className="sn-amount-row"><input ref={amountInput} id="send-amount" inputMode="decimal" autoComplete="off" value={amount} onChange={event => setAmount(event.target.value)} aria-invalid={!!error} aria-describedby={error ? 'amount-error' : 'quote-disclaimer'} />{direction === 'sell' ? <AssetSelect asset={asset} onChange={setAsset} id="send-asset"/> : <span className="sn-currency-pill"><Coin asset="NGN" small/> NGN</span>}</div>
+                  <div className="sn-amount-row"><input ref={amountInput} id="send-amount" inputMode="decimal" autoComplete="off" value={formatGroupedInput(amount)} onChange={event => setAmount(stripGrouping(event.target.value))} aria-invalid={!!error} aria-describedby={error ? 'amount-error' : 'quote-disclaimer'} />{direction === 'sell' ? <AssetSelect asset={asset} onChange={setAsset} id="send-asset"/> : <span className="sn-currency-pill"><Coin asset="NGN" small/> NGN</span>}</div>
                   <span className="sn-field-caption">{direction === 'sell' ? 'USD' : 'Nigerian naira'}</span>
                 </div>
                 <div className="sn-switch-row"><button type="button" className="sn-switch" aria-label="Reverse conversion direction" onClick={() => setMode(direction === 'sell' ? 'buy' : 'sell')}><ArrowDownUp size={18}/></button><span>One simple conversion</span></div>

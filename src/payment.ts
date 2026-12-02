@@ -54,6 +54,27 @@ export function usdtForRate(invoiceCNGN: number, rate: number): number {
   return invoiceCNGN / rate;
 }
 
+/** Remove thousand separator commas from a money input's displayed text. */
+export function stripGrouping(value: string): string {
+  return value.replace(/,/g, '');
+}
+
+/**
+ * Display formatting for money inputs: group the whole part with commas
+ * (en-US) so long amounts stay readable while typing. The value stored by
+ * callers stays the plain number text; this only shapes what is shown.
+ * Partial input such as a trailing decimal point is preserved, the fraction
+ * is left exactly as typed, and anything that is not a partial number is
+ * returned unchanged so existing validation can flag it.
+ */
+export function formatGroupedInput(raw: string): string {
+  const clean = stripGrouping(raw);
+  const match = /^(\d*)(?:\.(\d*))?$/.exec(clean);
+  if (!match || (match[1] === '' && match[2] === undefined)) return clean;
+  const whole = match[1].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return match[2] === undefined ? whole : `${whole}.${match[2]}`;
+}
+
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

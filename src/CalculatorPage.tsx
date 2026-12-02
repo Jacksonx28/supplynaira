@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowDownUp, ArrowLeftRight, Check, CheckCircle2, Clock3, Info, ReceiptText, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import { calculateQuote, getAmountError, type Asset, type Direction } from './quote';
 import { assessQuote, fetchLiveQuote, getQuoteAgeMs, makeCheck, parseFloor, parseInvoice, saveCheck, type LiveQuote } from './liveQuote';
+import { formatGroupedInput, stripGrouping } from './payment';
 import LogoSpinner from './LogoSpinner';
 
 type CalculatorPageProps = {
@@ -80,12 +81,12 @@ export default function CalculatorPage({ onNavigate, onSaved }: CalculatorPagePr
 
   function updateInvoice(value: string) {
     clearCheck();
-    setInvoice(value);
+    setInvoice(stripGrouping(value));
   }
 
   function updateFloor(value: string) {
     clearCheck();
-    setFloor(value);
+    setFloor(stripGrouping(value));
   }
 
   function selectMode(next: CalculatorMode) {
@@ -184,13 +185,13 @@ export default function CalculatorPage({ onNavigate, onSaved }: CalculatorPagePr
         </div>
         <div className="sp-field">
           <label htmlFor="supplier-invoice">Invoice amount</label>
-          <div className="sp-input-wrap"><input id="supplier-invoice" name="invoice" type="text" inputMode="decimal" autoComplete="off" value={invoice} onChange={event => updateInvoice(event.target.value)} aria-invalid={!!invoiceError} aria-describedby={invoiceError ? 'invoice-error invoice-help' : 'invoice-help'}/><span className="sp-input-suffix">cNGN</span></div>
+          <div className="sp-input-wrap"><input id="supplier-invoice" name="invoice" type="text" inputMode="decimal" autoComplete="off" value={formatGroupedInput(invoice)} onChange={event => updateInvoice(event.target.value)} aria-invalid={!!invoiceError} aria-describedby={invoiceError ? 'invoice-error invoice-help' : 'invoice-help'}/><span className="sp-input-suffix">cNGN</span></div>
           <p className="sp-helper" id="invoice-help">cNGN is a naira stablecoin on Celo. This check is for a token conversion, not a bank payout.</p>
           {invoiceError && <p className="sp-error" id="invoice-error">{invoiceError}</p>}
         </div>
         <div className="sp-field">
           <label htmlFor="minimum-rate">Your minimum rate</label>
-          <div className="sp-input-wrap"><input id="minimum-rate" name="floor" type="text" inputMode="decimal" autoComplete="off" value={floor} onChange={event => updateFloor(event.target.value)} aria-invalid={!!floorError} aria-describedby={floorError ? 'floor-error floor-help' : 'floor-help'}/><span className="sp-input-suffix">cNGN / USDT</span></div>
+          <div className="sp-input-wrap"><input id="minimum-rate" name="floor" type="text" inputMode="decimal" autoComplete="off" value={formatGroupedInput(floor)} onChange={event => updateFloor(event.target.value)} aria-invalid={!!floorError} aria-describedby={floorError ? 'floor-error floor-help' : 'floor-help'}/><span className="sp-input-suffix">cNGN / USDT</span></div>
           <p className="sp-helper" id="floor-help">The least cNGN you want for 1 USDT. We’ll compare the quote with this rate.</p>
           {floorError && <p className="sp-error" id="floor-error">{floorError}</p>}
         </div>
@@ -234,7 +235,7 @@ export default function CalculatorPage({ onNavigate, onSaved }: CalculatorPagePr
         <div className="sp-card-title"><span className="sp-pill">Illustrative estimate</span><h2>USD to naira. And back.</h2><p>Explore the numbers with example rates and fees.</p></div>
         <div className="sp-tabs sp-estimate-direction" role="group" aria-label="Estimate direction"><button type="button" aria-pressed={direction === 'sell'} onClick={() => changeDirection('sell')}>USD to naira</button><button type="button" aria-pressed={direction === 'buy'} onClick={() => changeDirection('buy')}>Naira to USD</button></div>
         <div className="sp-field"><label htmlFor="estimate-asset">USD asset</label><div className="sp-input-wrap"><select id="estimate-asset" value={asset} onChange={event => setAsset(event.target.value as Asset)}><option value="USDC">USDC</option><option value="USDT">USDT</option></select></div><p className="sp-helper">USDC and USDT track the US dollar. They are digital assets, not bank dollars.</p></div>
-        <div className="sp-field"><label htmlFor="estimate-amount">Amount you send</label><div className="sp-input-wrap"><input id="estimate-amount" type="text" inputMode="decimal" autoComplete="off" value={estimateAmount} onChange={event => setEstimateAmount(event.target.value)} aria-invalid={!!estimateError} aria-describedby={estimateError ? 'estimate-error' : 'estimate-help'}/><span className="sp-input-suffix">{direction === 'sell' ? asset : 'NGN'}</span></div>{estimateError ? <p className="sp-error" id="estimate-error" role="status">{estimateError}</p> : <p className="sp-helper" id="estimate-help">Change the amount to update your estimate.</p>}</div>
+        <div className="sp-field"><label htmlFor="estimate-amount">Amount you send</label><div className="sp-input-wrap"><input id="estimate-amount" type="text" inputMode="decimal" autoComplete="off" value={formatGroupedInput(estimateAmount)} onChange={event => setEstimateAmount(stripGrouping(event.target.value))} aria-invalid={!!estimateError} aria-describedby={estimateError ? 'estimate-error' : 'estimate-help'}/><span className="sp-input-suffix">{direction === 'sell' ? asset : 'NGN'}</span></div>{estimateError ? <p className="sp-error" id="estimate-error" role="status">{estimateError}</p> : <p className="sp-helper" id="estimate-help">Change the amount to update your estimate.</p>}</div>
         <div className="sp-inline-note"><Info size={18}/><p>This calculator uses fixed example rates and a 0.5% example fee. It does not fetch a live quote or move money.</p></div>
       </div>
       <div className="sp-result">
