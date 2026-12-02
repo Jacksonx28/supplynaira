@@ -91,6 +91,13 @@ export function ReceiptDetail({ id, onNavigate, ledger }: NavigationProps & { id
       <dl className="sp-stat-list sp-public-detail-list">
         <div><dt>Receipt ID</dt><dd><code>{receipt.id}</code></dd></div><div><dt>Recorded</dt><dd>{dateLabel(receipt.timestamp)}</dd></div><div><dt>Source status</dt><dd>{receipt.status}</dd></div><div><dt>Source decision</dt><dd>{receipt.decision}{receipt.decision === 'PAY' && kind !== 'paid' ? ' (a decision, not a completed payment)' : ''}</dd></div>
         <div><dt>Supplier wallet</dt><dd><ChainLink value={receipt.supplier} type="address" mask/></dd></div><div><dt>Invoice amount</dt><dd>{amount(receipt.invoiceCNGN, 'cNGN')}</dd></div><div><dt>Quoted cost</dt><dd>{amount(receipt.usdtQuoted, 'USDT')}</dd></div><div><dt>Recorded fee</dt><dd>{amount(receipt.feeUSDT, 'USDT')}</dd></div><div><dt>USDT paid, as recorded</dt><dd>{amount(receipt.usdtPaid, 'USDT')}</dd></div><div><dt>Effective rate</dt><dd>{format(receipt.rate)} cNGN / USDT</dd></div><div><dt>Floor rate</dt><dd>{format(receipt.floor)} cNGN / USDT</dd></div><div><dt>Rate against floor</dt><dd>{difference > 0 ? '+' : ''}{format(difference)}%</dd></div><div><dt>Market benchmark</dt><dd>{amount(receipt.benchmark, 'cNGN / USDT')}</dd></div><div><dt>Swap transaction</dt><dd><ChainLink value={receipt.swapTx} type="transaction"/></dd></div><div><dt>Payment transaction</dt><dd><ChainLink value={receipt.paymentTx} type="transaction"/></dd></div>
+        {receipt.mode === 'p2p' && <>
+          <div><dt>How it was paid</dt><dd>Paid directly from the importer’s wallet</dd></div>
+          <div><dt>Agent</dt><dd>SupplyNaira agent 10201 (orchestrated, never held the funds)</dd></div>
+          {receipt.importer && <div><dt>Importer wallet</dt><dd><ChainLink value={receipt.importer} type="address" mask/></dd></div>}
+          {receipt.rfqId && <div><dt>Quote reference</dt><dd><code>{short(receipt.rfqId)}</code></dd></div>}
+          {receipt.attestation && <div><dt>Agent attestation</dt><dd>{receipt.attestation.signature ? <>Signed by the agent. Record hash <code>{short(receipt.attestation.payloadHash)}</code></> : <>Awaiting the agent’s signature at publication. Record hash <code>{short(receipt.attestation.payloadHash)}</code></>}</dd></div>}
+        </>}
       </dl>
       <div className="sp-public-reasons"><h3>Recorded reasons</h3>{receipt.reasons.length ? <ul>{receipt.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul> : <p className="sp-helper">No reasons were recorded.</p>}</div>
       {actionError && <p className="sp-error" role="alert">{actionError}</p>}<p className="sp-helper sp-ledger-action-status" role="status">{actionStatus}</p>

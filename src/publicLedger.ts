@@ -16,6 +16,11 @@ export type PublicReceipt = {
   reasons: string[];
   swapTx: string | null;
   paymentTx: string | null;
+  /** Present only on records from the non-custodial P2P flow. */
+  mode?: string;
+  rfqId?: string | null;
+  importer?: string;
+  attestation?: { payloadHash: string; signature: string | null; status: string } | null;
 };
 export type PublicLedgerState = { receipts: PublicReceipt[]; loading: boolean; error: string; reload: () => void };
 export type ReceiptKind = 'paid' | 'refused' | 'dry-run' | 'recorded';
@@ -40,9 +45,33 @@ export function parsePublicLedger(value: unknown): PublicReceipt[] {
       !Array.isArray(row.reasons) || row.reasons.length > 100 || !row.reasons.every(reason => typeof reason === 'string' && reason.length <= 2000) ||
       !nullableHash(row.swapTx) || !nullableHash(row.paymentTx)) throw new Error('A public receipt could not be validated. Please try again later.');
     ids.add(row.id);
-    return { id: row.id, timestamp: row.timestamp, supplier: row.supplier, invoiceCNGN: row.invoiceCNGN,
+    const receipt: PublicReceipt = { id: row.id, timestamp: row.timestamp, supplier: row.supplier, invoiceCNGN: row.invoiceCNGN,
       usdtQuoted: row.usdtQuoted, usdtPaid: row.usdtPaid, feeUSDT: row.feeUSDT, rate: row.rate, floor: row.floor,
       benchmark: row.benchmark, decision: row.decision, status: row.status, reasons: row.reasons as string[], swapTx: row.swapTx, paymentTx: row.paymentTx };
+    if (row.mode !== undefined) {
+      if (typeof row.mode !== 'string' || !/^[a-z0-9_-]{1,40}$/.test(row.mode)) throw new Error('A public receipt could not be validated. Please try again later.');
+      receipt.mode = row.mode;
+    }
+    if (row.rfqId !== undefined) {
+      if (row.rfqId !== null && (typeof row.rfqId !== 'string' || row.rfqId.length > 256)) throw new Error('A public receipt could not be validated. Please try again later.');
+      receipt.rfqId = row.rfqId;
+    }
+    if (row.importer !== undefined) {
+      if (typeof row.importer !== 'string' || row.importer.length > 256) throw new Error('A public receipt could not be validated. Please try again later.');
+      receipt.importer = row.importer;
+    }
+    if (row.attestation !== undefined) {
+      const att = row.attestation;
+      if (att !== null && (!isRecord(att) || typeof att.payloadHash !== 'string' || att.payloadHash.length > 256 ||
+        (att.signature !== null && typeof att.signature !== 'string') ||
+        typeof att.status !== 'string' || att.status.length > 80)) throw new Error('A public receipt could not be validated. Please try again later.');
+      receipt.attestation = att === null ? null : {
+        payloadHash: att.payloadHash as string,
+        signature: att.signature as string | null,
+        status: att.status as string,
+      };
+    }
+    return receipt;
   }).sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
 }
 

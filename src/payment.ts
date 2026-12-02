@@ -13,7 +13,16 @@ export type PaymentInstruction = {
   invoiceCNGN: number;
   floor: number;
   quote: LiveQuote;
-  status: 'awaiting-agreement' | 'agreed' | 'funded' | 'cancelled';
+  status: 'awaiting-agreement' | 'agreed' | 'funded' | 'cancelled'
+    | 'converting' | 'converted' | 'paying' | 'paid' | 'refused';
+  /** Set on orders paid through the non-custodial P2P flow. Absent on custodial-era orders. */
+  mode?: 'p2p';
+  rfqId?: string | null;
+  approvalTx?: string | null;
+  swapTx?: string | null;
+  paymentTx?: string | null;
+  takerWallet?: string;
+  effectiveRatePaid?: number;
 };
 
 /** The fields carried in a supplier share link. */
@@ -208,7 +217,20 @@ export function makeInstructionId(): string {
   return `PAY-${suffix}`;
 }
 
-const STATUSES: ReadonlyArray<PaymentInstruction['status']> = ['awaiting-agreement', 'agreed', 'funded', 'cancelled'];
+const STATUSES: ReadonlyArray<PaymentInstruction['status']> = [
+  'awaiting-agreement', 'agreed', 'funded', 'cancelled',
+  'converting', 'converted', 'paying', 'paid', 'refused',
+];
+
+const HASH_PATTERN = /^0x[0-9a-fA-F]{64}$/;
+
+/** Optional transaction hash: absent stays absent, null stays null, anything else must be a hash. */
+function optionalHash(value: unknown): { ok: boolean; hash?: string | null } {
+  if (value === undefined) return { ok: true };
+  if (value === null) return { ok: true, hash: null };
+  if (typeof value === 'string' && HASH_PATTERN.test(value)) return { ok: true, hash: value };
+  return { ok: false };
+}
 
 function readInstruction(value: unknown): PaymentInstruction | null {
   if (!record(value) || typeof value.id !== 'string' || !value.id || value.id.length > 128 || !isoDate(value.createdAt) ||
@@ -218,11 +240,33 @@ function readInstruction(value: unknown): PaymentInstruction | null {
       typeof value.status !== 'string' || !STATUSES.includes(value.status as PaymentInstruction['status'])) return null;
   const quote = readQuote(value.quote);
   if (!quote || quote.buyAmountCNGN !== value.invoiceCNGN) return null;
-  return {
+  const instr: PaymentInstruction = {
     id: value.id, createdAt: value.createdAt, importerName: value.importerName, supplierName: value.supplierName,
     supplierWallet: value.supplierWallet, invoiceRef: value.invoiceRef, invoiceCNGN: value.invoiceCNGN,
     floor: value.floor, quote, status: value.status as PaymentInstruction['status'],
   };
+  if (value.mode !== undefined) {
+    if (value.mode !== 'p2p') return null;
+    instr.mode = 'p2p';
+  }
+  if (value.rfqId !== undefined) {
+    if (value.rfqId !== null && (typeof value.rfqId !== 'string' || !value.rfqId || value.rfqId.length > 256)) return null;
+    instr.rfqId = value.rfqId;
+  }
+  for (const field of ['approvalTx', 'swapTx', 'paymentTx'] as const) {
+    const parsed = optionalHash(value[field]);
+    if (!parsed.ok) return null;
+    if (parsed.hash !== undefined) instr[field] = parsed.hash;
+  }
+  if (value.takerWallet !== undefined) {
+    if (typeof value.takerWallet !== 'string' || !WALLET_PATTERN.test(value.takerWallet)) return null;
+    instr.takerWallet = value.takerWallet;
+  }
+  if (value.effectiveRatePaid !== undefined) {
+    if (!positive(value.effectiveRatePaid) || value.effectiveRatePaid > 1_000_000) return null;
+    instr.effectiveRatePaid = value.effectiveRatePaid;
+  }
+  return instr;
 }
 
 export function loadInstructions(): PaymentInstruction[] {
@@ -253,4 +297,10 @@ export function updateInstructionStatus(id: string, status: PaymentInstruction['
   const existing = loadInstructions().find(item => item.id === id);
   if (!existing) return false;
   return saveInstruction({ ...existing, status });
+}
+
+/** Merge a P2P outcome (status, transaction hashes, rate paid) onto a stored instruction and save it. */
+export function saveP2pOutcome(instr: PaymentInstruction, patch: Partial<PaymentInstruction>): PaymentInstruction | null {
+  const updated: PaymentInstruction = { ...instr, ...patch, mode: 'p2p' };
+  return saveInstruction(updated) ? updated : null;
 }

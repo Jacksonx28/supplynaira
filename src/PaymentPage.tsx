@@ -2,16 +2,50 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Check, CheckCircle2, ChevronDown, Copy, Info, ShieldCheck, X } from 'lucide-react';
 import { assessQuote, fetchLiveQuote, getQuoteAgeMs, parseFloor, parseInvoice, type LiveQuote } from './liveQuote';
 import {
-  AGENT_WALLET, confirmationCode, decodeCounterOffer, decodeSharePayload, encodeCounterOffer, encodeSharePayload,
-  formatGroupedInput, isValidWalletAddress, loadInstructions, makeInstructionId, saveInstruction, stripGrouping,
+  confirmationCode, decodeCounterOffer, decodeSharePayload, encodeCounterOffer, encodeSharePayload,
+  formatGroupedInput, isValidWalletAddress, loadInstructions, makeInstructionId, saveInstruction, saveP2pOutcome, stripGrouping,
   updateInstructionStatus, usdtForRate,
   type CounterOffer, type PaymentInstruction,
 } from './payment';
+import { celoscanTxUrl } from './publicLedger';
+import {
+  connectWallet, maskAddress, readBalances, GAS_WARN_THRESHOLD, WalletActionCancelled,
+  type WalletBalances, type WalletSession,
+} from './wallet';
+import {
+  computeFeeCngnBaseUnits, executeP2pPayment, feeApplies, getCompletedP2pCount, resumeSupplierTransfer,
+  P2pConvertedNotSent, type P2pProgress, type P2pReceiptDraft, type P2pResult,
+} from './p2pExecute';
 import LogoSpinner from './LogoSpinner';
 
 type Props = { onNavigate: (path: string) => void };
 type CheckedRate = { quote: LiveQuote; floor: number };
-type GateState = 'idle' | 'checking' | 'ready' | 'blocked' | 'error';
+
+/** One order's P2P payment attempt, shared by the wizard and the orders panel. */
+type PayRun = {
+  running: boolean;
+  progress: P2pProgress[];
+  error: string;
+  result: P2pResult | null;
+  receipt: P2pReceiptDraft | null;
+};
+const EMPTY_RUN: PayRun = { running: false, progress: [], error: '', result: null, receipt: null };
+
+/** The flat record a paid P2P receipt is published from, copied for the publisher. */
+function receiptRecordText(receipt: P2pReceiptDraft): string {
+  return JSON.stringify({
+    id: receipt.orderId, timestamp: receipt.timestamp, supplier: receipt.supplierWallet,
+    invoiceCNGN: receipt.invoiceCNGN, rate: receipt.effectiveRate, floor: receipt.floor,
+    decision: 'PAY', status: 'PAID', reasons: [], benchmark: null,
+    usdtQuoted: receipt.takerPaysUSDT, usdtPaid: receipt.takerPaysUSDT, feeUSDT: receipt.feeUSDT,
+    swapTx: receipt.swapTx, paymentTx: receipt.paymentTx,
+    mode: receipt.mode, rfqId: receipt.rfqId, importer: receipt.importerWallet,
+    attestation: {
+      payloadHash: receipt.attestation.payloadHash, signature: receipt.attestation.signature,
+      status: receipt.attestation.status,
+    },
+  }, null, 2);
+}
 
 const FRESH_FOR_MS = 60_000;
 const formatAmount = (amount: number, maximumFractionDigits = 2) => amount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits });
@@ -19,9 +53,14 @@ const formatTime = (value: string) => new Intl.DateTimeFormat('en-NG', { month: 
 
 const ORDER_STATUS_LABELS: Record<PaymentInstruction['status'], string> = {
   'awaiting-agreement': 'Awaiting agreement',
-  'agreed': 'Agreed, ready to fund',
+  'agreed': 'Agreed, ready to pay',
   'funded': 'Funded',
   'cancelled': 'Cancelled',
+  'converting': 'Converting',
+  'converted': 'Converted, not yet sent',
+  'paying': 'Sending to supplier',
+  'paid': 'Paid',
+  'refused': 'Refused, rate below floor',
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -60,7 +99,7 @@ function ShareLinkBox({ url }: { url: string }) {
 }
 
 function StepIndicator({ step }: { step: number }) {
-  const labels = ['Check', 'Details', 'Agreement', 'Funding'];
+  const labels = ['Check', 'Details', 'Agreement', 'Payment'];
   return <ol className="sp-pay-steps" aria-label="Payment progress">{labels.map((label, index) => {
     const number = index + 1;
     const state = number < step ? 'is-done' : number === step ? 'is-current' : '';
@@ -131,12 +170,11 @@ export default function PaymentPage({ onNavigate }: Props) {
   const [inlineOpen, setInlineOpen] = useState(false);
   const [inlineWallet, setInlineWallet] = useState('');
   const [inlineError, setInlineError] = useState('');
-  const [gateState, setGateState] = useState<GateState>('idle');
-  const [freshQuote, setFreshQuote] = useState<LiveQuote | null>(null);
-  const [gateError, setGateError] = useState('');
-  const [gateNonce, setGateNonce] = useState(0);
-  const [fundedOpen, setFundedOpen] = useState(false);
-  const fundedDialog = useRef<HTMLDialogElement>(null);
+  const [session, setSession] = useState<WalletSession | null>(null);
+  const [balances, setBalances] = useState<WalletBalances | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const [connectError, setConnectError] = useState('');
+  const [runs, setRuns] = useState<Record<string, PayRun>>({});
   const [orders, setOrders] = useState<PaymentInstruction[]>(() => loadInstructions());
   const [expandedOrders, setExpandedOrders] = useState<Record<string, boolean>>({});
 
@@ -153,7 +191,7 @@ export default function PaymentPage({ onNavigate }: Props) {
         setFloor(draft.floor);
       }
     } catch { /* No draft. Start blank. */ }
-    const waiting = loadInstructions().find(item => item.status === 'awaiting-agreement' || item.status === 'agreed');
+    const waiting = loadInstructions().find(item => item.status === 'awaiting-agreement' || item.status === 'agreed' || item.status === 'converted');
     if (waiting) setResumable(waiting);
     const offerParam = new URLSearchParams(window.location.search).get('offer');
     if (offerParam) {
@@ -168,28 +206,6 @@ export default function PaymentPage({ onNavigate }: Props) {
     const timer = setInterval(() => setAge(getQuoteAgeMs(checked.quote)), 1000);
     return () => clearInterval(timer);
   }, [checked]);
-
-  useEffect(() => {
-    if (step !== 4 || !instruction || instruction.status === 'funded') return;
-    const controller = new AbortController();
-    setGateState('checking');
-    setFreshQuote(null);
-    setGateError('');
-    fetchLiveQuote(String(instruction.invoiceCNGN), controller.signal)
-      .then(quote => {
-        if (controller.signal.aborted) return;
-        setFreshQuote(quote);
-        setGateState(quote.effectiveRate >= instruction.floor ? 'ready' : 'blocked');
-      })
-      .catch(error => {
-        if (controller.signal.aborted) return;
-        setGateState('error');
-        setGateError(error instanceof Error ? error.message : 'We could not check the rate. Please try again.');
-      });
-    return () => controller.abort();
-  }, [step, gateNonce, instruction]);
-
-  useEffect(() => { if (fundedOpen) fundedDialog.current?.showModal(); }, [fundedOpen]);
 
   useEffect(() => { setOrders(loadInstructions()); }, [instruction, step]);
 
@@ -252,7 +268,6 @@ export default function PaymentPage({ onNavigate }: Props) {
   }
 
   function advanceToStep4() {
-    setGateNonce(nonce => nonce + 1);
     setStep(4);
   }
 
@@ -261,7 +276,7 @@ export default function PaymentPage({ onNavigate }: Props) {
     setCancelConfirmId(null);
     const remaining = loadInstructions();
     setOrders(remaining);
-    setResumable(remaining.find(item => item.status === 'awaiting-agreement' || item.status === 'agreed') ?? null);
+    setResumable(remaining.find(item => item.status === 'awaiting-agreement' || item.status === 'agreed' || item.status === 'converted') ?? null);
   }
 
   function resumePayment() {
@@ -277,7 +292,7 @@ export default function PaymentPage({ onNavigate }: Props) {
     setWalletInput(resumable.supplierWallet);
     setInlineWallet(resumable.supplierWallet);
     setResumable(null);
-    if (resumable.status === 'agreed') advanceToStep4(); else setStep(3);
+    if (resumable.status === 'agreed' || resumable.status === 'converted') advanceToStep4(); else setStep(3);
   }
 
   function submitDetails(event: FormEvent<HTMLFormElement>) {
@@ -361,13 +376,6 @@ export default function PaymentPage({ onNavigate }: Props) {
     setCounterLink(`${window.location.origin}/agree?offer=${encodeCounterOffer(counter)}`);
   }
 
-  function markFunded() {
-    if (!instruction) return;
-    updateInstructionStatus(instruction.id, 'funded');
-    setInstruction({ ...instruction, status: 'funded' });
-    setFundedOpen(true);
-  }
-
   function startNewOrder() {
     abortPending();
     setStep(1);
@@ -395,30 +403,153 @@ export default function PaymentPage({ onNavigate }: Props) {
     setInlineOpen(false);
     setInlineWallet('');
     setInlineError('');
-    setGateState('idle');
-    setFreshQuote(null);
-    setGateError('');
-    setGateNonce(0);
-    setFundedOpen(false);
+    setConnectError('');
     setOrders(loadInstructions());
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function patchRun(id: string, patch: Partial<PayRun>) {
+    setRuns(prev => ({ ...prev, [id]: { ...(prev[id] ?? EMPTY_RUN), ...patch } }));
+  }
+
+  function pushProgress(id: string, progress: P2pProgress) {
+    setRuns(prev => {
+      const run = prev[id] ?? EMPTY_RUN;
+      return { ...prev, [id]: { ...run, progress: [...run.progress.filter(item => item.stage !== progress.stage), progress] } };
+    });
+  }
+
+  function syncOrder(updated: PaymentInstruction) {
+    setOrders(loadInstructions());
+    setInstruction(current => (current && current.id === updated.id ? updated : current));
+  }
+
+  async function connect(): Promise<WalletSession | null> {
+    setConnecting(true);
+    setConnectError('');
+    try {
+      const next = await connectWallet();
+      setSession(next);
+      setBalances(await readBalances(next));
+      return next;
+    } catch (error) {
+      setConnectError(error instanceof WalletActionCancelled
+        ? 'You closed the wallet prompt. Nothing was sent.'
+        : error instanceof Error ? error.message : 'We could not connect your wallet. Please try again.');
+      return null;
+    } finally {
+      setConnecting(false);
+    }
+  }
+
+  async function runPayment(order: PaymentInstruction) {
+    const active = session ?? await connect();
+    if (!active || runs[order.id]?.running) return;
+    setRuns(prev => ({ ...prev, [order.id]: { running: true, progress: [], error: '', result: null, receipt: null } }));
+    const converting = saveP2pOutcome(order, { status: 'converting', takerWallet: active.address });
+    if (converting) syncOrder(converting);
+    const base = converting ?? order;
+    try {
+      const result = await executeP2pPayment({
+        session: active,
+        order: {
+          id: order.id, invoiceCNGN: order.invoiceCNGN, floor: order.floor,
+          supplierWallet: order.supplierWallet, supplierName: order.supplierName,
+        },
+        onProgress: progress => pushProgress(order.id, progress),
+      });
+      if (result.verdict === 'PAID') {
+        const paid = saveP2pOutcome(base, {
+          status: 'paid', rfqId: result.receipt.rfqId, approvalTx: result.receipt.approvalTx,
+          swapTx: result.receipt.swapTx, paymentTx: result.receipt.paymentTx,
+          takerWallet: result.receipt.importerWallet, effectiveRatePaid: result.receipt.effectiveRate,
+        });
+        if (paid) syncOrder(paid);
+        patchRun(order.id, {
+          running: false, result, receipt: result.receipt,
+          error: [result.submitError, result.feeError].filter(Boolean).join(' '),
+        });
+      } else if (result.verdict === 'REFUSE') {
+        const refused = saveP2pOutcome(base, { status: 'refused', rfqId: result.rfqId });
+        if (refused) syncOrder(refused);
+        patchRun(order.id, { running: false, result });
+      } else {
+        const back = saveP2pOutcome(base, { status: 'agreed' });
+        if (back) syncOrder(back);
+        patchRun(order.id, { running: false, result });
+      }
+    } catch (error) {
+      if (error instanceof P2pConvertedNotSent) {
+        const converted = saveP2pOutcome(base, { status: 'converted', swapTx: error.conversionTx });
+        if (converted) syncOrder(converted);
+        patchRun(order.id, { running: false, error: error.message });
+      } else {
+        const back = saveP2pOutcome(base, { status: 'agreed' });
+        if (back) syncOrder(back);
+        patchRun(order.id, {
+          running: false,
+          error: error instanceof WalletActionCancelled
+            ? 'You closed the wallet prompt. Nothing was sent.'
+            : error instanceof Error ? error.message : 'Something went wrong. No payment was completed.',
+        });
+      }
+    } finally {
+      readBalances(active).then(setBalances).catch(() => { /* Balances refresh is best-effort. */ });
+    }
+  }
+
+  async function finishConverted(order: PaymentInstruction) {
+    const active = session ?? await connect();
+    if (!active || !order.swapTx || runs[order.id]?.running) return;
+    setRuns(prev => ({ ...prev, [order.id]: { running: true, progress: [], error: '', result: null, receipt: prev[order.id]?.receipt ?? null } }));
+    try {
+      const receipt = await resumeSupplierTransfer({
+        session: active,
+        order: {
+          id: order.id, invoiceCNGN: order.invoiceCNGN, floor: order.floor,
+          supplierWallet: order.supplierWallet, supplierName: order.supplierName,
+        },
+        conversionTx: order.swapTx,
+        rfqId: order.rfqId ?? null,
+        effectiveRate: order.effectiveRatePaid ?? order.quote.effectiveRate,
+        takerPaysUSDT: order.quote.takerPaysUSDT,
+        feeUSDT: order.quote.feeUSDT,
+        approvalTx: order.approvalTx ?? null,
+        onProgress: progress => pushProgress(order.id, progress),
+      });
+      const paid = saveP2pOutcome(order, {
+        status: 'paid', paymentTx: receipt.paymentTx,
+        takerWallet: receipt.importerWallet, effectiveRatePaid: receipt.effectiveRate,
+      });
+      if (paid) syncOrder(paid);
+      patchRun(order.id, { running: false, result: { verdict: 'PAID', receipt }, receipt });
+    } catch (error) {
+      patchRun(order.id, {
+        running: false,
+        error: error instanceof WalletActionCancelled
+          ? 'You closed the wallet prompt. Nothing was sent.'
+          : error instanceof Error ? error.message : 'The send did not go through. Your cNGN is still in your own wallet.',
+      });
+    } finally {
+      readBalances(active).then(setBalances).catch(() => { /* Balances refresh is best-effort. */ });
+    }
   }
 
   const shareUrl = instruction ? `${window.location.origin}/agree?d=${encodeSharePayload(instruction)}` : '';
 
   const visibleOrders = orders.filter(order => order.status !== 'cancelled');
   const totalInvoices = visibleOrders.reduce((sum, order) => sum + order.invoiceCNGN, 0);
-  const agreedTotal = visibleOrders.filter(order => order.status === 'agreed').reduce((sum, order) => sum + order.quote.takerPaysUSDT, 0);
-  const fundedTotal = visibleOrders.filter(order => order.status === 'funded').reduce((sum, order) => sum + order.quote.takerPaysUSDT, 0);
+  const paidTotal = visibleOrders.filter(order => order.status === 'paid' || order.status === 'funded')
+    .reduce((sum, order) => sum + order.quote.takerPaysUSDT, 0);
   const totalRows: Array<[string, ReactNode]> = [['Total invoices', `₦${formatAmount(totalInvoices)} cNGN`]];
-  if (agreedTotal > 0) totalRows.push(['Agreed, ready to fund', `${formatAmount(agreedTotal, 6)} USDT`]);
-  if (fundedTotal > 0) totalRows.push(['Funded', `${formatAmount(fundedTotal, 6)} USDT`]);
+  if (paidTotal > 0) totalRows.push(['Paid', `${formatAmount(paidTotal, 6)} USDT`]);
   const newestOrderId = visibleOrders[0]?.id;
   function isOrderExpanded(order: PaymentInstruction): boolean {
     const chosen = expandedOrders[order.id];
     if (chosen !== undefined) return chosen;
-    return order.status === 'agreed' || order.id === newestOrderId;
+    return order.status === 'agreed' || order.status === 'converted' || order.id === newestOrderId;
   }
+  const activeRun = instruction ? runs[instruction.id] : undefined;
 
   return <div className="sp-pay-page">
     <header className="sp-page-heading">
@@ -453,7 +584,7 @@ export default function PaymentPage({ onNavigate }: Props) {
       <StepIndicator step={step}/>
 
       {step === 1 && <>
-        {resumable && <div className="sp-resume-banner" role="status"><span className="sp-resume-icon"><Info size={18}/></span><div className="sp-resume-copy"><strong>You have a payment waiting.</strong><span>₦{formatAmount(resumable.invoiceCNGN)} cNGN for {resumable.supplierName || 'your supplier'}, {resumable.status === 'agreed' ? 'already agreed' : 'waiting for agreement'}.</span></div><div className="sp-resume-actions">{cancelConfirmId === resumable.id ? <><span className="sp-resume-confirm-label">Cancel this order?</span><button type="button" className="sp-button sp-button-danger" onClick={() => cancelOrder(resumable.id)}>Yes, cancel it</button><button type="button" className="sp-button-secondary" onClick={() => setCancelConfirmId(null)}>Keep it</button></> : <><button type="button" className="sp-button" onClick={resumePayment}>Resume it</button><button type="button" className="sp-button-secondary" onClick={() => setCancelConfirmId(resumable.id)}>Cancel order</button></>}</div></div>}
+        {resumable && <div className="sp-resume-banner" role="status"><span className="sp-resume-icon"><Info size={18}/></span><div className="sp-resume-copy"><strong>You have a payment waiting.</strong><span>₦{formatAmount(resumable.invoiceCNGN)} cNGN for {resumable.supplierName || 'your supplier'}, {resumable.status === 'agreed' ? 'already agreed' : resumable.status === 'converted' ? 'converted, waiting to be sent' : 'waiting for agreement'}.</span></div><div className="sp-resume-actions">{cancelConfirmId === resumable.id ? <><span className="sp-resume-confirm-label">Cancel this order?</span><button type="button" className="sp-button sp-button-danger" onClick={() => cancelOrder(resumable.id)}>Yes, cancel it</button><button type="button" className="sp-button-secondary" onClick={() => setCancelConfirmId(null)}>Keep it</button></> : <><button type="button" className="sp-button" onClick={resumePayment}>Resume it</button><button type="button" className="sp-button-secondary" onClick={() => setCancelConfirmId(resumable.id)}>Cancel order</button></>}</div></div>}
         <section className="sp-page-grid">
           <form className="sp-panel" onSubmit={checkRate} noValidate aria-busy={pending}>
             <div className="sp-card-title"><span className="sp-pill">Step 1 of 4</span><h2>Check the rate first.</h2><p>The same live check as the calculator. Nothing is sent at this step.</p></div>
@@ -529,7 +660,7 @@ export default function PaymentPage({ onNavigate }: Props) {
       </form>}
 
       {step === 3 && instruction && <section className="sp-panel" aria-labelledby="agreement-heading">
-        <div className="sp-card-title"><span className="sp-pill">Step 3 of 4</span><h2 id="agreement-heading">Get your supplier’s agreement.</h2><p>Funding stays locked until your supplier agrees and their confirmation code checks out here.</p></div>
+        <div className="sp-card-title"><span className="sp-pill">Step 3 of 4</span><h2 id="agreement-heading">Get your supplier’s agreement.</h2><p>Payment stays locked until your supplier agrees and their confirmation code checks out here.</p></div>
         <StatRows rows={[
           ['Supplier receives exactly', `₦${formatAmount(instruction.invoiceCNGN)} cNGN`],
           ['Effective rate at the check', `${formatAmount(instruction.quote.effectiveRate)} cNGN / USDT`],
@@ -557,7 +688,7 @@ export default function PaymentPage({ onNavigate }: Props) {
           {codeError && <p className="sp-error" role="alert">{codeError}</p>}
           <div className="sp-pay-actions">
             <button type="button" className="sp-button-secondary" onClick={() => setStep(2)}>Back to details</button>
-            <button type="submit" className="sp-button">Unlock funding</button>
+            <button type="submit" className="sp-button">Continue to payment</button>
           </div>
         </form>
         <div className="sp-field">
@@ -576,75 +707,98 @@ export default function PaymentPage({ onNavigate }: Props) {
         </div>
       </section>}
 
-      {step === 4 && instruction && <section className="sp-panel" aria-labelledby="funding-heading">
-        <div className="sp-card-title"><span className="sp-pill">Step 4 of 4</span><h2 id="funding-heading">Funding.</h2></div>
-        {acceptedCode && instruction.status !== 'funded' && <div className="sp-inline-note"><CheckCircle2 size={17}/><span>Your supplier already agreed to these terms. Their confirmation code is {acceptedCode}.</span></div>}
-        {instruction.status === 'funded' ? <>
+      {step === 4 && instruction && <section className="sp-panel" aria-labelledby="payment-heading">
+        <div className="sp-card-title"><span className="sp-pill">Step 4 of 4</span><h2 id="payment-heading">Payment.</h2><p>Your money stays in your wallet until you confirm each step. SupplyNaira never holds it.</p></div>
+        {acceptedCode && instruction.status === 'agreed' && <div className="sp-inline-note"><CheckCircle2 size={17}/><span>Your supplier already agreed to these terms. Their confirmation code is {acceptedCode}.</span></div>}
+        {instruction.status === 'paid' ? <>
           <div className="sp-pay-success"><CheckCircle2 size={40}/></div>
-          <h2>Sent. The agent takes it from here.</h2>
+          <h2>Done. {instruction.supplierName || 'Your supplier'} has been paid.</h2>
           <StatRows rows={[
             ['Payment reference', instruction.id],
-            ['Supplier receives', `₦${formatAmount(instruction.invoiceCNGN)} cNGN`],
-            ['Receiving wallet', instruction.supplierWallet],
-            ['Your floor', `${formatAmount(instruction.floor)} cNGN / USDT`],
+            ['Supplier received', `₦${formatAmount(instruction.invoiceCNGN)} cNGN`],
+            ['Paid from', instruction.takerWallet ? maskAddress(instruction.takerWallet) : 'Your wallet'],
+            ...(instruction.effectiveRatePaid ? [['Rate paid', `${formatAmount(instruction.effectiveRatePaid)} cNGN / USDT`] as [string, ReactNode]] : []),
           ]}/>
-          <p className="sp-helper">The agent converts at or above your floor and pays your supplier. The receipt appears on the public board once it settles.</p>
+          {(instruction.swapTx || instruction.paymentTx) && <p className="sp-helper">
+            {instruction.swapTx && celoscanTxUrl(instruction.swapTx) && <a className="sp-chain-link" href={celoscanTxUrl(instruction.swapTx) ?? undefined} target="_blank" rel="noopener noreferrer">Conversion on Celoscan</a>}
+            {instruction.swapTx && instruction.paymentTx ? ' · ' : ''}
+            {instruction.paymentTx && celoscanTxUrl(instruction.paymentTx) && <a className="sp-chain-link" href={celoscanTxUrl(instruction.paymentTx) ?? undefined} target="_blank" rel="noopener noreferrer">Payment on Celoscan</a>}
+          </p>}
+          {activeRun?.error && <p className="sp-helper">{activeRun.error}</p>}
+          {activeRun?.receipt && <div className="sp-pay-actions"><CopyButton text={receiptRecordText(activeRun.receipt)} label="Copy receipt record"/></div>}
+          <p className="sp-helper">The receipt joins the public board once it is published with the agent’s signature.</p>
           <div className="sp-pay-actions"><button type="button" className="sp-button" onClick={() => onNavigate('/receipts')}>View public receipts</button><button type="button" className="sp-button-secondary" onClick={startNewOrder}>Start another order</button></div>
-        </> : gateState === 'checking' || gateState === 'idle' ? <>
-          <LogoSpinner size={52}/>
-          <h2 role="status">Checking the live rate one more time.</h2>
-          <p className="sp-helper">Funding only unlocks if the fresh rate is still at or above your floor of ₦{formatAmount(instruction.floor)} per USDT.</p>
-        </> : gateState === 'error' ? <>
-          <p className="sp-error" role="alert">{gateError}</p>
-          <div className="sp-pay-actions"><button type="button" className="sp-button" onClick={() => setGateNonce(nonce => nonce + 1)}>Check again</button></div>
-        </> : gateState === 'blocked' ? <>
-          <span className="sp-pill sp-pill-warning">Funding locked</span>
-          <h2>The rate moved below your floor.</h2>
-          <p>The fresh rate is {freshQuote ? `₦${formatAmount(freshQuote.effectiveRate)}` : 'lower'} per USDT, under your floor of ₦{formatAmount(instruction.floor)}. Funding stays locked, because the agent would refuse this payment. Wait for the rate to recover, or start a new check with a floor you can accept.</p>
-          <div className="sp-pay-actions">
-            <button type="button" className="sp-button-secondary" onClick={() => setGateNonce(nonce => nonce + 1)}>Check again</button>
-            <button type="button" className="sp-button" onClick={() => setStep(1)}>Back to step 1</button>
-          </div>
-        </> : freshQuote && <>
-          <div className="sp-result">
-            <span className="sp-pill sp-pill-success">Agreement recorded</span>
-            <h2>Send exactly this amount.</h2>
-            <div className="sp-result-amount"><span>You send</span><strong>{formatAmount(freshQuote.takerPaysUSDT, 6)} <span className="sp-result-unit">USDT</span></strong></div>
-            <div className="sp-pay-actions"><CopyButton text={freshQuote.takerPaysUSDT.toFixed(6)} label="Copy amount"/></div>
-            <div className="sp-wallet-row"><div><span className="sp-helper">Agent wallet, on Celo</span><code>{AGENT_WALLET}</code></div><CopyButton text={AGENT_WALLET}/></div>
-            <p className="sp-helper">Keep your payment reference with the transfer: <strong>{instruction.id}</strong></p>
-            <ol className="sp-pay-list">
-              <li>Send from your own wallet, on the Celo network.</li>
-              <li>Keep the transaction hash. It is your proof of funding.</li>
-              <li>Once your transfer lands, the agent converts and pays within about 15 minutes while the rate holds. If it cannot pay at or above your floor, it refuses, and the refusal is recorded.</li>
-              <li>The agent converts only at or above your floor of ₦{formatAmount(instruction.floor)} per USDT, and pays {instruction.supplierWallet}.</li>
-              <li>Your receipt appears on the public receipts board.</li>
-            </ol>
-          </div>
-          <p className="sp-helper">This website does not move money. The transfer happens in your own wallet; the agent acts after it lands.</p>
-          <div className="sp-pay-actions"><button type="button" className="sp-button" onClick={markFunded}>I have sent the USDT</button></div>
+        </> : instruction.status === 'refused' ? <>
+          <span className="sp-pill sp-pill-warning">Refused</span>
+          <h2>The rate came in below your floor.</h2>
+          <p>{activeRun?.result?.verdict === 'REFUSE'
+            ? `The rate is ₦${formatAmount(activeRun.result.effectiveRate)} per USDT, below your floor of ₦${formatAmount(activeRun.result.floor)}. Nothing was signed and no money moved.`
+            : 'The live rate came in below your floor when this payment was checked. Nothing was signed and no money moved.'}</p>
+          <p className="sp-helper">Wait for the rate to recover, or start a new check with a floor you can accept.</p>
+          <div className="sp-pay-actions"><button type="button" className="sp-button" onClick={startNewOrder}>Start a new check</button></div>
+        </> : instruction.status === 'converted' ? <>
+          <span className="sp-pill sp-pill-warning">Converted, not yet sent</span>
+          <h2>Your conversion finished. The send to your supplier did not.</h2>
+          <p>The cNGN is in your own wallet, not with us. Finish the send whenever you are ready.</p>
+          {activeRun && activeRun.progress.length > 0 && <ol className="sp-pay-list">{activeRun.progress.map(item => <li key={item.stage}>{item.message}</li>)}</ol>}
+          {activeRun?.error && <p className="sp-error" role="alert">{activeRun.error}</p>}
+          {connectError && !session && <p className="sp-error" role="alert">{connectError}</p>}
+          <div className="sp-pay-actions"><button type="button" className="sp-button" disabled={activeRun?.running || connecting} onClick={() => void finishConverted(instruction)}>{activeRun?.running ? <><LogoSpinner size={18}/>Sending…</> : session ? `Finish sending to ${instruction.supplierName || 'your supplier'}` : 'Connect your wallet to finish'}</button></div>
+        </> : <>
+          <StatRows rows={[
+            ['You are paying', `${instruction.supplierName || 'Your supplier'}, ₦${formatAmount(instruction.invoiceCNGN)} cNGN`],
+            ['You will pay about', `${formatAmount(instruction.quote.takerPaysUSDT, 6)} USDT from your wallet`],
+            ['Your lowest rate', `₦${formatAmount(instruction.floor)} per USDT`],
+          ]}/>
+          {!session ? <>
+            <p className="sp-helper">Connect the wallet that holds your USDT on Celo. You confirm each step in your wallet, and you can stop at any point before you confirm. Nothing is sent from here without your wallet’s say-so.</p>
+            {connectError && <p className="sp-error" role="alert">{connectError}</p>}
+            <div className="sp-pay-actions"><button type="button" className="sp-button" disabled={connecting} onClick={() => void connect()}>{connecting ? <><LogoSpinner size={18}/>Connecting…</> : 'Connect your wallet'}</button></div>
+          </> : <>
+            <div className="sp-wallet-row"><div><span className="sp-helper">Your wallet, on Celo</span><code>{maskAddress(session.address)}</code></div></div>
+            {balances && <StatRows rows={[
+              ['USDT in your wallet', `${formatAmount(Number(balances.usdt) / 1e6, 6)} USDT`],
+              ['cNGN in your wallet', `${formatAmount(Number(balances.cngn) / 1e6, 6)} cNGN`],
+              ['CELO for network fees', `${formatAmount(Number(balances.celo) / 1e18, 6)} CELO`],
+              ['SupplyNaira fee', feeApplies(getCompletedP2pCount(session.address)) ? `₦${formatAmount(Number(computeFeeCngnBaseUnits(BigInt(Math.round(instruction.invoiceCNGN * 1e6)))) / 1e6)} cNGN` : '₦0'],
+            ]}/>}
+            {balances && balances.usdt < BigInt(Math.round(instruction.quote.takerPaysUSDT * 1e6)) && <p className="sp-helper">Your wallet holds {formatAmount(Number(balances.usdt) / 1e6, 6)} USDT. This payment needs about {formatAmount(instruction.quote.takerPaysUSDT, 6)} USDT. Add USDT on Celo, then pay.</p>}
+            {balances && balances.celo < GAS_WARN_THRESHOLD && <p className="sp-helper">You need a little CELO for network fees. A small amount, about 0.05 CELO, is enough for several payments.</p>}
+            {activeRun?.result?.verdict === 'NO_QUOTE' && <p className="sp-error" role="alert">Quotes are only available up to about ₦{formatAmount(activeRun.result.availableBuyAmountCNGN ?? 0)} right now. Try a smaller invoice, or split it.</p>}
+            {activeRun?.error && <p className="sp-error" role="alert">{activeRun.error}</p>}
+            {activeRun && activeRun.progress.length > 0 && <ol className="sp-pay-list">{activeRun.progress.map(item => <li key={item.stage}>{item.message}</li>)}</ol>}
+            <div className="sp-pay-actions"><button type="button" className="sp-button" disabled={activeRun?.running} onClick={() => void runPayment(instruction)}>{activeRun?.running ? <><LogoSpinner size={18}/>Working…</> : `Pay ${instruction.supplierName || 'your supplier'} ₦${formatAmount(instruction.invoiceCNGN)}`}</button></div>
+          </>}
         </>}
       </section>}
     </>}
 
     {visibleOrders.length > 0 && <section className="sp-panel sp-batch-panel" aria-labelledby="batch-heading">
       <div className="sp-panel-heading"><div><p className="sp-eyebrow">YOUR ORDERS</p><h2 id="batch-heading">More than one supplier? Stack the orders.</h2></div><span className="sp-pill">{visibleOrders.length} {visibleOrders.length === 1 ? 'order' : 'orders'}</span></div>
-      <p>Create each order here and send each supplier their own agreement link. When orders are agreed, you can fund the combined total in one transfer to the agent wallet. Each supplier is still paid separately, at or above their own order's floor, with their own public receipt.</p>
+      <p>Create each order here and send each supplier their own agreement link. When an order is agreed, you pay it from your own wallet, one order at a time. Each supplier is paid separately, at or above their own order's floor, with their own public receipt.</p>
       <div className="sp-batch-list">
         {visibleOrders.map(order => {
           const expanded = isOrderExpanded(order);
           const detailsId = `batch-details-${order.id}`;
+          const run = runs[order.id];
           return <div className={`sp-batch-row${expanded ? ' is-expanded' : ''}`} key={order.id}>
             <div className="sp-batch-summary">
               <span className="sp-batch-id">{order.id}</span>
               <span className="sp-batch-supplier">{order.supplierName || 'Supplier'}</span>
               <span className="sp-batch-meta sp-batch-invoice">₦{formatAmount(order.invoiceCNGN)} cNGN</span>
               <span className="sp-batch-meta sp-batch-floor">Floor ₦{formatAmount(order.floor)} per USDT</span>
-              <span className={`sp-pill ${order.status === 'awaiting-agreement' ? '' : 'sp-pill-success'}`}>{ORDER_STATUS_LABELS[order.status]}</span>
+              <span className={`sp-pill ${order.status === 'awaiting-agreement' ? '' : order.status === 'refused' ? 'sp-pill-warning' : 'sp-pill-success'}`}>{ORDER_STATUS_LABELS[order.status]}</span>
               <button type="button" className="sp-batch-toggle" aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpandedOrders(prev => ({ ...prev, [order.id]: !expanded }))}>{expanded ? 'Hide' : 'Details'}<ChevronDown size={16} aria-hidden="true"/></button>
             </div>
             <div className="sp-batch-details" id={detailsId}>
               <span className="sp-batch-amount">{formatAmount(order.quote.takerPaysUSDT, 6)} USDT</span>
+              {order.status === 'paid' && <span className="sp-helper">Paid{order.paymentTx && celoscanTxUrl(order.paymentTx) ? <> · <a className="sp-chain-link" href={celoscanTxUrl(order.paymentTx) ?? undefined} target="_blank" rel="noopener noreferrer">Payment on Celoscan</a></> : ''}</span>}
+              {order.status === 'converted' && <button type="button" className="sp-button sp-batch-cancel" disabled={run?.running || connecting} onClick={() => void finishConverted(order)}>{run?.running ? 'Sending…' : session ? 'Finish sending to your supplier' : 'Connect wallet to finish'}</button>}
+              {order.status === 'agreed' && <button type="button" className="sp-button sp-batch-cancel" disabled={run?.running || connecting} onClick={() => void runPayment(order)}>{run?.running ? 'Working…' : session ? `Pay ₦${formatAmount(order.invoiceCNGN)}` : 'Connect wallet to pay'}</button>}
+              {run && run.progress.length > 0 && order.status !== 'paid' && <ol className="sp-pay-list">{run.progress.map(item => <li key={item.stage}>{item.message}</li>)}</ol>}
+              {run?.result?.verdict === 'NO_QUOTE' && <p className="sp-error" role="alert">Quotes are only available up to about ₦{formatAmount(run.result.availableBuyAmountCNGN ?? 0)} right now. Try a smaller invoice, or split it.</p>}
+              {run?.error && <p className="sp-error" role="alert">{run.error}</p>}
+              {run?.receipt && <CopyButton text={receiptRecordText(run.receipt)} label="Copy receipt record"/>}
               {order.status === 'awaiting-agreement' && <CopyButton text={`${window.location.origin}/agree?d=${encodeSharePayload(order)}`} label="Copy agreement link"/>}
               {(order.status === 'awaiting-agreement' || order.status === 'agreed') && (cancelConfirmId === order.id ? <span className="sp-batch-cancel-confirm"><button type="button" className="sp-button sp-button-danger sp-batch-cancel" onClick={() => cancelOrder(order.id)}>Confirm cancel</button><button type="button" className="sp-button-secondary sp-batch-cancel" onClick={() => setCancelConfirmId(null)}>Keep</button></span> : <button type="button" className="sp-button-secondary sp-batch-cancel" onClick={() => setCancelConfirmId(order.id)}>Cancel</button>)}
             </div>
@@ -652,29 +806,9 @@ export default function PaymentPage({ onNavigate }: Props) {
         })}
       </div>
       <StatRows rows={totalRows}/>
-      {agreedTotal > 0 && <div className="sp-pay-actions"><CopyButton text={agreedTotal.toFixed(6)} label="Copy total to fund"/></div>}
       <div className="sp-pay-actions"><button type="button" className="sp-button-secondary" onClick={startNewOrder}>Start another order</button></div>
     </section>}
 
-    <dialog ref={fundedDialog} className="sp-dialog" aria-labelledby="funded-title" onClose={() => setFundedOpen(false)}
-      onClick={event => { if (event.target === fundedDialog.current) fundedDialog.current?.close(); }}>
-      {instruction && freshQuote && <>
-        <div className="sp-dialog-header"><span className="sp-pill sp-pill-success">Funded</span><button type="button" className="sp-icon-button" onClick={() => fundedDialog.current?.close()} aria-label="Close confirmation"><X size={21}/></button></div>
-        <div className="sp-pay-success"><CheckCircle2 size={44}/></div>
-        <h2 id="funded-title">Sent. The agent takes it from here.</h2>
-        <StatRows rows={[
-          ['Payment reference', instruction.id],
-          ['You sent', `${formatAmount(freshQuote.takerPaysUSDT, 6)} USDT`],
-          ['Expected completion', 'Within about 15 minutes of your transfer landing'],
-          ['Supplier receives', `₦${formatAmount(instruction.invoiceCNGN)} cNGN, into the wallet ending ••••${instruction.supplierWallet.slice(-4)}`],
-          ['Your floor', `${formatAmount(instruction.floor)} cNGN / USDT`],
-        ]}/>
-        <div className="sp-dialog-actions">
-          <button type="button" className="sp-button-secondary" onClick={() => { fundedDialog.current?.close(); onNavigate('/receipts'); }}>View public receipts</button>
-          <button type="button" className="sp-button" onClick={() => fundedDialog.current?.close()}>Done</button>
-        </div>
-      </>}
-    </dialog>
   </div>;
 }
 
