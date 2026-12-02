@@ -30,6 +30,13 @@ function StatRows({ rows }: { rows: Array<[string, ReactNode]> }) {
   return <dl className="sp-stat-list">{rows.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>;
 }
 
+const LINK_TTL_MS = 24 * 60 * 60 * 1000;
+
+function formatExpiry(createdAt: string): string {
+  const expires = new Date(new Date(createdAt).getTime() + LINK_TTL_MS);
+  return expires.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -515,6 +522,7 @@ export default function PaymentPage({ onNavigate }: Props) {
           <label htmlFor="pay-share-link">Send this link to your supplier</label>
           <ShareLinkBox url={shareUrl}/>
           <p className="sp-helper">They see the exact amount and the receiving wallet, and tap agree to get a confirmation code. No agreement means there is no way to send.</p>
+          <p className="sp-helper">This link expires on {formatExpiry(instruction.createdAt)}. If it expires, run a fresh check and share the new link.</p>
         </div>
         <form onSubmit={event => { event.preventDefault(); unlock(walletInput, codeInput); }}>
           <div className="sp-field">
@@ -588,6 +596,7 @@ export default function PaymentPage({ onNavigate }: Props) {
             <ol className="sp-pay-list">
               <li>Send from your own wallet, on the Celo network.</li>
               <li>Keep the transaction hash. It is your proof of funding.</li>
+              <li>Once your transfer lands, the agent converts and pays within about 15 minutes while the rate holds. If it cannot pay at or above your floor, it refuses, and the refusal is recorded.</li>
               <li>The agent converts only at or above your floor of ₦{formatAmount(instruction.floor)} per USDT, and pays {instruction.supplierWallet}.</li>
               <li>Your receipt appears on the public receipts board.</li>
             </ol>
@@ -626,6 +635,7 @@ export default function PaymentPage({ onNavigate }: Props) {
         <StatRows rows={[
           ['Payment reference', instruction.id],
           ['You sent', `${formatAmount(freshQuote.takerPaysUSDT, 6)} USDT`],
+          ['Expected completion', 'Within about 15 minutes of your transfer landing'],
           ['Supplier receives', `₦${formatAmount(instruction.invoiceCNGN)} cNGN, into the wallet ending ••••${instruction.supplierWallet.slice(-4)}`],
           ['Your floor', `${formatAmount(instruction.floor)} cNGN / USDT`],
         ]}/>
@@ -648,6 +658,7 @@ type AgreeTerms = {
   quote: LiveQuote;
   initialWallet: string;
   invoiceRef: string;
+  createdAt: string;
 };
 
 export function SupplierAgreePage({ onNavigate }: Props) {
@@ -661,11 +672,11 @@ export function SupplierAgreePage({ onNavigate }: Props) {
   const terms: AgreeTerms | null = importerOffer ? {
     id: importerOffer.instructionId, importerName: importerOffer.importerName, supplierName: importerOffer.supplierName,
     invoiceCNGN: importerOffer.invoiceCNGN, acceptedFloor: importerOffer.proposedRate, underlyingFloor: importerOffer.floor,
-    quote: importerOffer.quote, initialWallet: importerOffer.supplierWallet, invoiceRef: '',
+    quote: importerOffer.quote, initialWallet: importerOffer.supplierWallet, invoiceRef: '', createdAt: '',
   } : payload ? {
     id: payload.id, importerName: payload.importerName, supplierName: payload.supplierName,
     invoiceCNGN: payload.invoiceCNGN, acceptedFloor: payload.floor, underlyingFloor: payload.floor,
-    quote: payload.quote, initialWallet: payload.supplierWallet, invoiceRef: payload.invoiceRef,
+    quote: payload.quote, initialWallet: payload.supplierWallet, invoiceRef: payload.invoiceRef, createdAt: payload.createdAt,
   } : null;
 
   const [wallet, setWallet] = useState(() => terms?.initialWallet ?? '');
@@ -682,6 +693,16 @@ export function SupplierAgreePage({ onNavigate }: Props) {
       <section className="sp-panel sp-empty-state">
         <h1>This payment link is not valid.</h1>
         <p>It may be incomplete, or copied wrongly. Ask the importer to send it again.</p>
+        <button type="button" className="sp-button" onClick={() => onNavigate('/')}>Back to home</button>
+      </section>
+    </div>;
+  }
+
+  if (payload && terms.createdAt && Date.now() > new Date(terms.createdAt).getTime() + LINK_TTL_MS) {
+    return <div className="sp-agree-page">
+      <section className="sp-panel sp-empty-state">
+        <h1>This payment link has expired.</h1>
+        <p>It was created more than 24 hours ago, and rates move. Ask {terms.importerName} to run a fresh check and send a new link. Nothing has been sent.</p>
         <button type="button" className="sp-button" onClick={() => onNavigate('/')}>Back to home</button>
       </section>
     </div>;
