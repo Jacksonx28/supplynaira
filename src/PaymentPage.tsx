@@ -17,7 +17,6 @@ import {
   P2pConvertedNotSent, type P2pProgress, type P2pReceiptDraft, type P2pResult,
 } from './p2pExecute';
 import LogoSpinner from './LogoSpinner';
-import { useWalletPicker } from './WalletPicker';
 
 type Props = { onNavigate: (path: string) => void };
 type CheckedRate = { quote: LiveQuote; floor: number };
@@ -141,17 +140,7 @@ function CounterPanel({ invoiceCNGN, baseRate, baseCost, actionLabel, disabled, 
 }
 
 export default function PaymentPage({ onNavigate }: Props) {
-  const {pickWallet,picker,walletName}=useWalletPicker();
   const [step, setStep] = useState(1);
-  const previousStep = useRef(1);
-  useEffect(() => {
-    if (previousStep.current === step) return;
-    previousStep.current = step;
-    const heading = document.querySelector<HTMLElement>('.sp-pay-page .sp-pay-steps');
-    heading?.setAttribute('tabindex','-1');
-    heading?.focus({preventScroll:true});
-    heading?.scrollIntoView({block:'start',behavior:'auto'});
-  },[step]);
   const [invoice, setInvoice] = useState('');
   const [floor, setFloor] = useState('');
   const [attempted, setAttempted] = useState(false);
@@ -435,21 +424,11 @@ export default function PaymentPage({ onNavigate }: Props) {
     setInstruction(current => (current && current.id === updated.id ? updated : current));
   }
 
-  useEffect(() => {
-    if (!session) return;
-    const provider = session.provider as typeof session.provider & {on?: (event:string,fn:()=>void)=>void;removeListener?: (event:string,fn:()=>void)=>void};
-    const changed = () => { setSession(null); setBalances(null); setConnectError('Your wallet account or network changed. Connect again to check the current details.'); };
-    provider.on?.('accountsChanged',changed); provider.on?.('chainChanged',changed); provider.on?.('disconnect',changed);
-    return () => { provider.removeListener?.('accountsChanged',changed); provider.removeListener?.('chainChanged',changed); provider.removeListener?.('disconnect',changed); };
-  },[session]);
-
   async function connect(): Promise<WalletSession | null> {
     setConnecting(true);
     setConnectError('');
     try {
-      const provider = await pickWallet();
-      if (!provider) return null;
-      const next = await connectWallet(provider);
+      const next = await connectWallet();
       setSession(next);
       setBalances(await readBalances(next));
       return next;
@@ -573,7 +552,6 @@ export default function PaymentPage({ onNavigate }: Props) {
   const activeRun = instruction ? runs[instruction.id] : undefined;
 
   return <div className="sp-pay-page">
-    {picker}
     <header className="sp-page-heading">
       <div>
       <p className="sp-eyebrow">PAY A SUPPLIER</p>
@@ -582,8 +560,6 @@ export default function PaymentPage({ onNavigate }: Props) {
       </div>
     </header>
 
-    <div className="sp-wallet-banner"><div className="sp-wallet-banner-icon"><ShieldCheck size={24}/></div><div><strong>{session ? `${walletName || 'Wallet'} connected` : 'Your money stays in your wallet.'}</strong><p>{session ? maskAddress(session.address) + ' · Celo' : 'Check a rate first, or connect now. You decide when to send.'}</p></div><button className="sp-button-secondary" disabled={connecting || Object.values(runs).some(run=>run.running)} onClick={()=>{if(session){setSession(null);setBalances(null);}else void connect();}}>{connecting?'Choose or approve in your wallet…':session?'Disconnect':'Connect wallet'}</button></div>
-    {connectError && <p className="sp-error" role="alert">{connectError}</p>}
     {offer ? <section className="sp-panel sp-offer-panel" aria-labelledby="offer-heading">
       <span className="sp-pill">Counter-offer from your supplier</span>
       <h2 id="offer-heading">Your supplier countered at ₦{formatAmount(offer.proposedRate)}.</h2>
@@ -640,7 +616,7 @@ export default function PaymentPage({ onNavigate }: Props) {
               <StatRows rows={[
                 ['Exact invoice output', `${formatAmount(checked.quote.buyAmountCNGN)} cNGN`],
                 ['Quoted fee', checked.quote.feeUSDT === null ? 'Not provided' : `${formatAmount(checked.quote.feeUSDT, 6)} USDT`],
-                ['Effective rate', `${formatAmount(checked.quote.effectiveRate, 6)} cNGN / USDT`],
+                ['Effective rate', `${formatAmount(checked.quote.effectiveRate)} cNGN / USDT`],
                 ['Your minimum', `${formatAmount(checked.floor)} cNGN / USDT`],
               ]}/>
               {stale && <p className="sp-helper">This check is over a minute old. Refresh the rate before you continue.</p>}
@@ -819,9 +795,9 @@ export default function PaymentPage({ onNavigate }: Props) {
               {order.status === 'paid' && <span className="sp-helper">Paid{order.paymentTx && celoscanTxUrl(order.paymentTx) ? <> · <a className="sp-chain-link" href={celoscanTxUrl(order.paymentTx) ?? undefined} target="_blank" rel="noopener noreferrer">Payment on Celoscan</a></> : ''}</span>}
               {order.status === 'converted' && <button type="button" className="sp-button sp-batch-cancel" disabled={run?.running || connecting} onClick={() => void finishConverted(order)}>{run?.running ? 'Sending…' : session ? 'Finish sending to your supplier' : 'Connect wallet to finish'}</button>}
               {order.status === 'agreed' && <button type="button" className="sp-button sp-batch-cancel" disabled={run?.running || connecting} onClick={() => void runPayment(order)}>{run?.running ? 'Working…' : session ? `Pay ₦${formatAmount(order.invoiceCNGN)}` : 'Connect wallet to pay'}</button>}
-              {run && run.progress.length > 0 && order.status !== 'paid' && <ol className="sp-pay-list">{run.progress.map(item => <li key={item.stage}>{item.message}</li>)}</ol>}
-              {run?.result?.verdict === 'NO_QUOTE' && <p className="sp-error" role="alert">Quotes are only available up to about ₦{formatAmount(run.result.availableBuyAmountCNGN ?? 0)} right now. Try a smaller invoice, or split it.</p>}
-              {run?.error && <p className="sp-error" role="alert">{run.error}</p>}
+              {run?.running && run.progress.length > 0 && order.status !== 'paid' && <p className="sp-helper" role="status">{run.progress[run.progress.length - 1].message}</p>}
+              {run?.result?.verdict === 'NO_QUOTE' && !(instruction?.id === order.id && step === 4) && <p className="sp-error" role="alert">Quotes are only available up to about ₦{formatAmount(run.result.availableBuyAmountCNGN ?? 0)} right now. Try a smaller invoice, or split it.</p>}
+              {run?.error && !(instruction?.id === order.id && step === 4) && <p className="sp-error" role="alert">{run.error}</p>}
               {run?.receipt && <CopyButton text={receiptRecordText(run.receipt)} label="Copy receipt record"/>}
               {order.status === 'awaiting-agreement' && <CopyButton text={`${window.location.origin}/agree?d=${encodeSharePayload(order)}`} label="Copy agreement link"/>}
               {(order.status === 'awaiting-agreement' || order.status === 'agreed') && (cancelConfirmId === order.id ? <span className="sp-batch-cancel-confirm"><button type="button" className="sp-button sp-button-danger sp-batch-cancel" onClick={() => cancelOrder(order.id)}>Confirm cancel</button><button type="button" className="sp-button-secondary sp-batch-cancel" onClick={() => setCancelConfirmId(null)}>Keep</button></span> : <button type="button" className="sp-button-secondary sp-batch-cancel" onClick={() => setCancelConfirmId(order.id)}>Cancel</button>)}
