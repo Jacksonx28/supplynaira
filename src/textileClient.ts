@@ -214,6 +214,26 @@ export async function requestFirmQuote({
     ({ status, json } = await postRfq('/request', { ...body, takerProof }));
   }
   if (status < 200 || status >= 300) {
+    // Surface the venue's own reason for the two cases a user can act
+    // on; everything else keeps the generic line.
+    const errRec = isRecord(json.error) ? json.error : null;
+    const errMsg = errRec ? stringOrNull(errRec.message) : null;
+    const errDetails = errRec && isRecord(errRec.details) ? errRec.details : null;
+    if (errDetails && errDetails.reason === 'insufficient_funds') {
+      const needed = amountString(errDetails.required);
+      const held = amountString(errDetails.available);
+      if (needed && held) {
+        const fmt = (a: string) => (Number(BigInt(a)) / 1e6).toLocaleString('en-US', { maximumFractionDigits: 4 });
+        throw new Error(`Your wallet does not hold enough USDT for this payment. It needs about ${fmt(needed)} USDT and your wallet holds ${fmt(held)} USDT. Top up your wallet and try again.`);
+      }
+    }
+    if (errMsg && errMsg.includes('below the RFQ minimum')) {
+      const match = errMsg.match(/(\d+)\s*atomic units/);
+      if (match) {
+        const minCngn = Math.round(Number(BigInt(match[1])) / 1e6).toLocaleString('en-US');
+        throw new Error(`This invoice is below the exchange's minimum for a firm payment, about ₦${minCngn} right now. A larger invoice will go through.`);
+      }
+    }
     throw new Error('We could not get a firm quote from the exchange. Please try again.');
   }
   const data = isRecord(json.data) ? json.data : json;
