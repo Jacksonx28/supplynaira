@@ -113,4 +113,50 @@
   "usdtPaid": 2.076892,
   "usdtQuoted": 2.076892
  }
+,
+{
+ "attestation": {
+  "agentId": 10201,
+  "agentIdentity": "eip155:42220:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+  "agentWallet": "0xEaf286E0A356685D0A0B313304eF41882528811E",
+  "payload": "supplynaira-receipt-v1|PAY-B07B9B||0x3622fc18e57d4adea145a4d411fa94c0135435f0|0x45fe10b612fa17083acdeea80f9858796d473e99|3000|1440.9914020846343|0x975489925bc9de0fbf0d2484589f9b309c0d15cd97534bf2a3a9a0b76236c9b7|0x074f76e65140e1b794eb20b4d25ca7a0085f9f09ea4204b7b144b350f0aae6b5",
+  "payloadHash": "7fa19f3178c9571febd4e2242d3fc0343cd2980f938c2acfe3df6e8aa9935c20",
+  "scheme": "EIP-191",
+  "signature": "0x0ee866d11f607726a537db6b543c16827d2ab180f9c7fe1d3b597bb95135c5d77ba016fcd4737115055df8c0bce0974aae97a810669557fba52b9612037cb3961c",
+  "status": "signed"
+ },
+ "benchmark": null,
+ "decision": "PAY",
+ "feeUSDT": 0.000416,
+ "floor": 1434,
+ "id": "SN-20261203-AAE6B5",
+ "importer": "0x3622fC18e57d4ADea145A4d411FA94c0135435F0",
+ "invoiceCNGN": 3000,
+ "mode": "p2p",
+ "orderId": "PAY-B07B9B",
+ "paymentTx": "0x074f76e65140e1b794eb20b4d25ca7a0085f9f09ea4204b7b144b350f0aae6b5",
+ "project": "SupplyNaira",
+ "quote": {
+  "effectiveRateCNGNPerUSDT": 1440.9914020846343,
+  "floorRateCNGNPerUSDT": 1434,
+  "takerPaysUSDT": "2.0819"
+ },
+ "rate": 1440.9914020846343,
+ "reasons": [
+  "Effective rate 1440.99 cNGN/USDT meets floor 1434.00",
+  "Paid from the importer's own wallet (non-custodial P2P). The agent orchestrated the payment and attests this record; it never held the funds."
+ ],
+ "rfqId": null,
+ "status": "PAID",
+ "supplier": "0x45Fe10b612fa17083acdeea80F9858796d473E99",
+ "supplierWallet": "0x45Fe10b612fa17083acdeea80F9858796d473E99",
+ "swapTx": "0x975489925bc9de0fbf0d2484589f9b309c0d15cd97534bf2a3a9a0b76236c9b7",
+ "timestamp": "2026-12-03T01:26:43.000Z",
+ "transactions": {
+  "conversionTx": "0x975489925bc9de0fbf0d2484589f9b309c0d15cd97534bf2a3a9a0b76236c9b7",
+  "paymentTx": "0x074f76e65140e1b794eb20b4d25ca7a0085f9f09ea4204b7b144b350f0aae6b5"
+ },
+ "usdtPaid": 2.0819,
+ "usdtQuoted": 2.0819
+}
 ]
