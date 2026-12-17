@@ -1,0 +1,24 @@
+{
+  "bin": {
+    "supplynaira-agent": "cli.js"
+  },
+  "dependencies": {
+    "viem": "^2.58.8"
+  },
+  "description": "SupplyNaira agent: floor-guarded USDT to cNGN supplier payments on Celo via Textile FX, with public receipts.",
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "Apache-2.0",
+  "main": "index.js",
+  "name": "supplynaira-agent",
+  "private": true,
+  "scripts": {
+    "pay-invoice": "node cli.js pay-invoice",
+    "start": "node cli.js",
+    "test": "node --test *.test.js",
+    "verify-receipt": "node cli.js verify-receipt"
+  },
+  "type": "module",
+  "version": "0.2.0"
+}
